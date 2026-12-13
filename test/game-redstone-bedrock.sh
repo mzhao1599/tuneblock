@@ -17,7 +17,7 @@ PORT=${PORT:-19145}
 IMAGE=${IMAGE:-itzg/minecraft-bedrock-server:latest}
 DATA=${DATA:-test-out/bds-data}
 W=${1:-test-out/game-redstone-bedrock}
-C=blockshot-w13-$(openssl rand -hex 3)
+C=noteblock-nb1-$(openssl rand -hex 3)
 
 [ "${ACCEPT_EULA:-}" = 1 ] || { echo "refusing: set ACCEPT_EULA=1 only once the EULA has been accepted by its owner"; exit 2; }
 docker info >/dev/null 2>&1 || { echo "docker is not running"; exit 2; }
@@ -27,7 +27,7 @@ WD="$DATA/worlds/bsr"; rm -rf "$WD"; mkdir -p "$WD/behavior_packs"
 packs=()
 if [ -n "${CMDS:-}" ]; then cp "$CMDS" "$W/cmds.txt"; [ -n "${PACK:-}" ] && cp -R "$PACK" "$W/checkpack"; else
   node test/make-redstone.mjs "$W/exports" > "$W/summary.json"
-  python3 test/redstone_cmds.py bedrock "$W/exports" "$W/checkpack" > "$W/cmds.txt"
+  "${PY:-python3}" test/redstone_cmds.py bedrock "$W/exports" "$W/checkpack" > "$W/cmds.txt"
   for f in "$W"/exports/*.mcpack; do
     c=$(basename "$f" .mcpack); unzip -q "$f" -d "$WD/behavior_packs/bs_$c"
     packs+=("$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["header"]["uuid"])' "$WD/behavior_packs/bs_$c/manifest.json")")

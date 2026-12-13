@@ -11,13 +11,13 @@ ed, d, pack = sys.argv[1], sys.argv[2], sys.argv[3]
 JAVA = ed == 'java'
 GAP, Y = 2, -60
 FACE = {'n': ((0, -1), (1, 0), 180), 's': ((0, 1), (-1, 0), 0), 'e': ((1, 0), (0, 1), -90), 'w': ((-1, 0), (0, -1), 90)}
-SPOTS = ['console', 'n', 's', 'e', 'w']
-PLAY = [('edge', 'console'), ('edge', 'e'), ('ode', 'console')]
+CASES = json.load(open(f'{d}/cases.json'))
+PLAY = [tuple(p) for p in CASES['play']]
 CW = ['north', 'east', 'south', 'west']
 QUARTERS = {'n': 0, 'e': 1, 's': 2, 'w': 3}
 BED_DIR = {'south': 0, 'west': 1, 'north': 2, 'east': 3}
 INSTS = ['harp', 'basedrum', 'snare', 'hat', 'bass', 'flute', 'bell', 'guitar', 'chime', 'xylophone', 'iron_xylophone', 'cow_bell', 'didgeridoo', 'bit', 'banjo', 'pling']
-cases = ['edge', 'ode']
+cases = CASES['cases']
 
 def turned(name, fc):
     return CW[(CW.index(name) + QUARTERS[fc]) % 4]
@@ -61,46 +61,47 @@ out = ['scoreboard objectives add bs dummy']
 if JAVA: out += ['scoreboard objectives add p1 dummy', 'scoreboard objectives add p2 dummy', 'scoreboard objectives add note dummy', 'scoreboard objectives add inst dummy']
 else: out += ['gamerule maxcommandchainlength 1000000', 'gamerule domobspawning false', 'gamerule randomtickspeed 0']
 areas, prep, place, check, expect, copies = [], [], [], [], {}, []
-for ci, case in enumerate(cases):
+placements = [(case, spot) for case in cases for spot in CASES['spots'][case]]  # 5 to a row, 100 x 120 apart
+for pi, (case, spot) in enumerate(placements):
     exp = json.load(open(f'{d}/{case}.json')); slug = exp['slug']
-    for si, spot in enumerate(SPOTS):
-        X, Z = si * 100, ci * 120
-        fc = 'n' if spot == 'console' else spot
-        want = {}
-        notes = []
-        for x, y, z, jn, jp, bn, bp, kind, note in exp['cells']:
-            p = world(exp, X, Z, fc, x, y, z)
-            want[p] = java_state(jn, jp, fc) if JAVA else bedrock_state(bn, bp, kind, fc)
-            if kind == 'note': notes.append({'pos': p, 'cell': [x, y, z], 'inst': jp['instrument'], 'note': int(jp['note'])})
-        xs = [p[0] for p in want]; zs = [p[2] for p in want]
-        box = (min(xs) - 2, min(zs) - 2, max(xs) + 2, max(zs) + 2)
-        if JAVA: areas.append(f'forceload add {box[0]} {box[1]} {box[2]} {box[3]}')
-        else: areas.append((f'tickingarea add {box[0]} {Y} {box[1]} {box[2]} {Y} {box[3]} bs{ci}{si}', f'bs{ci}{si}'))
-        if spot == 'console':
-            place.append(f'execute positioned {X} {Y} {Z} run function blockshot:{slug}' if JAVA else f'execute positioned {X} {Y} {Z} run function blockshot/{slug}')
-        elif JAVA:
-            place += [f'summon minecraft:marker {X} {Y} {Z} {{Tags:["bs_t"],Rotation:[{FACE[fc][2]}f,0f]}}',
-                      f'execute as @e[type=minecraft:marker,tag=bs_t] at @s run function blockshot:{slug}', 'kill @e[type=minecraft:marker,tag=bs_t]']
+    ci, si = pi // 5, pi % 5
+    X, Z = si * 100, ci * 120
+    fc = 'n' if spot == 'console' else spot
+    want = {}
+    notes = []
+    for x, y, z, jn, jp, bn, bp, kind, note in exp['cells']:
+        p = world(exp, X, Z, fc, x, y, z)
+        want[p] = java_state(jn, jp, fc) if JAVA else bedrock_state(bn, bp, kind, fc)
+        if kind == 'note': notes.append({'pos': p, 'cell': [x, y, z], 'inst': jp['instrument'], 'note': int(jp['note'])})
+    xs = [p[0] for p in want]; zs = [p[2] for p in want]
+    box = (min(xs) - 2, min(zs) - 2, max(xs) + 2, max(zs) + 2)
+    if JAVA: areas.append(f'forceload add {box[0]} {box[1]} {box[2]} {box[3]}')
+    else: areas.append((f'tickingarea add {box[0]} {Y} {box[1]} {box[2]} {Y} {box[3]} bs{ci}{si}', f'bs{ci}{si}'))
+    if spot == 'console':
+        place.append(f'execute positioned {X} {Y} {Z} run function noteblock:{slug}' if JAVA else f'execute positioned {X} {Y} {Z} run function noteblock/{slug}')
+    elif JAVA:
+        place += [f'summon minecraft:marker {X} {Y} {Z} {{Tags:["bs_t"],Rotation:[{FACE[fc][2]}f,0f]}}',
+                  f'execute as @e[type=minecraft:marker,tag=bs_t] at @s run function noteblock:{slug}', 'kill @e[type=minecraft:marker,tag=bs_t]']
+    else:
+        prep.append(f'summon armor_stand {X} {Y} {Z} {FACE[fc][2]} 0 minecraft:entity_spawned bs_{case}_{spot}')
+        place += [f'execute as @e[type=armor_stand,name=bs_{case}_{spot}] run tp @s {X} {Y} {Z} {FACE[fc][2]} 0',
+                  f'execute as @e[type=armor_stand,name=bs_{case}_{spot}] at @s run function noteblock/{slug}', f'kill @e[type=armor_stand,name=bs_{case}_{spot}]']
+    lines = []
+    for (x, y, z), name in want.items():
+        if JAVA:
+            lines.append(f'execute if block {x} {y} {z} {name} run scoreboard players add ok bs 1')
+            lines.append(f'execute unless block {x} {y} {z} {name} run say BSFAIL {case} {spot} {x} {y} {z} {name}')
         else:
-            prep.append(f'summon armor_stand {X} {Y} {Z} {FACE[fc][2]} 0 minecraft:entity_spawned bs_{case}_{spot}')
-            place += [f'execute as @e[type=armor_stand,name=bs_{case}_{spot}] run tp @s {X} {Y} {Z} {FACE[fc][2]} 0',
-                      f'execute as @e[type=armor_stand,name=bs_{case}_{spot}] at @s run function blockshot/{slug}', f'kill @e[type=armor_stand,name=bs_{case}_{spot}]']
-        lines = []
-        for (x, y, z), name in want.items():
-            if JAVA:
-                lines.append(f'execute if block {x} {y} {z} {name} run scoreboard players add ok bs 1')
-                lines.append(f'execute unless block {x} {y} {z} {name} run say BSFAIL {case} {spot} {x} {y} {z} {name}')
-            else:
-                lines.append(f'execute if block {x} {y} {z} {name} run scoreboard players add "ok:{case}:{spot}" bs 1')
-                lines.append(f'execute unless block {x} {y} {z} {name} run scoreboard players set "F:{case}:{spot}:{x},{y},{z}" bs 1')
-        for k in range(0, len(lines), 4000):
-            write_fn(f'check_{case}_{spot}_{k // 4000}', lines[k:k + 4000]); check.append(f'function bscheck:check_{case}_{spot}_{k // 4000}' if JAVA else f'function bscheck/check_{case}_{spot}_{k // 4000}')
-        if not JAVA: check.append(f'scoreboard players add "ok:{case}:{spot}" bs 0')
-        expect[f'{case}:{spot}'] = len(want)
-        if (case, spot) in PLAY:
-            c = len(copies)
-            copies.append({'case': case, 'spot': spot, 'button': world(exp, X, Z, fc, exp['button']['x'], exp['button']['y'], exp['button']['z']),
-                           'notes': [dict(n, key=f'c{c}n{k}') for k, n in enumerate(notes)]})
+            lines.append(f'execute if block {x} {y} {z} {name} run scoreboard players add "ok:{case}:{spot}" bs 1')
+            lines.append(f'execute unless block {x} {y} {z} {name} run scoreboard players set "F:{case}:{spot}:{x},{y},{z}" bs 1')
+    for k in range(0, len(lines), 4000):
+        write_fn(f'check_{case}_{spot}_{k // 4000}', lines[k:k + 4000]); check.append(f'function bscheck:check_{case}_{spot}_{k // 4000}' if JAVA else f'function bscheck/check_{case}_{spot}_{k // 4000}')
+    if not JAVA: check.append(f'scoreboard players add "ok:{case}:{spot}" bs 0')
+    expect[f'{case}:{spot}'] = len(want)
+    if (case, spot) in PLAY:
+        c = len(copies)
+        copies.append({'case': case, 'spot': spot, 'button': world(exp, X, Z, fc, exp['button']['x'], exp['button']['y'], exp['button']['z']),
+                       'notes': [dict(n, key=f'c{c}n{k}') for k, n in enumerate(notes)]})
 
 if JAVA:
     write_fn('tick', ['execute if score run bs matches 1 run function bscheck:sample1', 'execute if score run bs matches 2 run function bscheck:sample2'])
@@ -121,7 +122,7 @@ if JAVA:
 else:
     # Script API module: records the first tick each played note block reports redstone power, per press, and at the
     # end prints the instrument the game gives the block under each note block (BlockInstrumentComponent).
-    man = {'format_version': 2, 'header': {'name': 'Blockshot song checks', 'description': 'test only', 'uuid': '6b1f2a52-9d8e-4b4f-8f0e-3c1d6a7b1301', 'version': [1, 0, 0], 'min_engine_version': [1, 21, 0]},
+    man = {'format_version': 2, 'header': {'name': 'Noteblock song checks', 'description': 'test only', 'uuid': '6b1f2a52-9d8e-4b4f-8f0e-3c1d6a7b1301', 'version': [1, 0, 0], 'min_engine_version': [1, 21, 0]},
            'modules': [{'type': 'data', 'uuid': '6b1f2a52-9d8e-4b4f-8f0e-3c1d6a7b1302', 'version': [1, 0, 0]},
                        {'type': 'script', 'language': 'javascript', 'uuid': '6b1f2a52-9d8e-4b4f-8f0e-3c1d6a7b1303', 'version': [1, 0, 0], 'entry': 'scripts/main.js'}],
            'dependencies': [{'module_name': '@minecraft/server', 'version': '2.0.0'}]}

@@ -31,7 +31,7 @@ export function machineSlug(m) {
   const mix = s => { for (const c of s) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } };
   mix(`${m.sx},${m.sy},${m.sz},${m.title}|`);
   for (let i = 0; i < m.grid.length; i++) if (m.grid[i] >= 0) mix(i + ':' + JSON.stringify(m.blocks[m.grid[i]].java) + ';');
-  const base = String(m.title).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 20) || 'song';
+  const base = String(m.title).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 20) || 'song';
   return 'song_' + base + '_' + (h >>> 0).toString(36).slice(0, 4);
 }
 const lines = m => ['Press to play:', ...signLines(m.title || 'Song')].slice(0, 4);

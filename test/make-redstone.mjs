@@ -2,18 +2,30 @@
 // the Bedrock .mcpack, and <case>.json with every cell (Java + Bedrock name/states, north-facing frame), the
 // button, and the tempo factor g (song seconds per tick) the page chose, so the checker can rebuild the expected
 // note times from the .mid on its own.
-// BS_MUTATE=1: negative control. The exports get one note block one note higher and one repeater 1 tick slower,
+// NB_MUTATE=1: negative control. The exports get one note block one note higher and one repeater 1 tick slower,
 // while the .mid and the expected cells stay right, so the game check must fail on both.
 // usage: node test/make-redstone.mjs <outdir>
 import { writeFileSync, mkdirSync } from 'fs';
-import { parseMidi, writeMidi, arrange, fitGrid, EXAMPLES } from '../song.js';
+import { parseMidi, writeMidi, arrange, fitGrid } from '../song.js';
+import { SONGS, songMidi } from '../bank.js';
 import { layoutMachine } from '../redstone.js';
 import { exportMachineDatapack, exportMachineMcpack, machineSlug, bedrockStatesFor } from '../export-redstone.js';
-import { edgeSong } from './songs.mjs';
+import { edgeSong } from './edge-song.mjs';
 
 const out = process.argv[2];
 mkdirSync(out, { recursive: true });
-const cases = { edge: [edgeSong(), { width: 50 }], ode: [EXAMPLES.find(e => e.id === 'ode').song, {}] };
+// Bank songs to play in the game, picked by computation: the first song on the page, the longest, the most chord-heavy
+// (most 3-note steps), the biggest footprint and the most notes, each time the best one not already picked.
+const stats = SONGS.map(s => { const a = arrange(parseMidi(writeMidi(songMidi(s))).notes), m = layoutMachine(a, { title: s.title });
+  return { s, sec: a.seconds, chords: a.events.filter(e => e.notes.length === 3).length, area: m.sx * m.sz, notes: m.notes.length }; });
+const picked = [stats[0]];
+for (const k of ['sec', 'chords', 'area', 'notes']) picked.push(stats.filter(x => !picked.includes(x)).sort((a, b) => b[k] - a[k])[0]);
+const cases = { edge: [edgeSong(), { width: 50 }], ...Object.fromEntries(picked.map(x => [x.s.id, [songMidi(x.s), { title: x.s.title }]])) };
+console.error('bank songs picked: ' + picked.map((x, k) => `${x.s.id} (${['first', 'longest', 'most chords', 'biggest', 'most notes'][k]}: ${x.sec.toFixed(1)} s, ${x.chords} chords, ${x.area} cells, ${x.notes} notes)`).join(', '));
+// edge (every instrument, every delay, a wide machine) is placed all 5 ways; the bank songs by the console command.
+// Bedrock allows 10 ticking areas, one per placement. Played: edge console + east, and every bank song.
+writeFileSync(`${out}/cases.json`, JSON.stringify({ cases: Object.keys(cases), spots: Object.fromEntries(Object.keys(cases).map(c => [c, c === 'edge' ? ['console', 'n', 's', 'e', 'w'] : ['console']])),
+  play: [['edge', 'console'], ['edge', 'e'], ...picked.map(x => [x.s.id, 'console'])] }));
 const summary = {};
 for (const [name, [song, opts]] of Object.entries(cases)) {
   const mid = writeMidi(song), notes = parseMidi(mid).notes, a = arrange(notes), m = layoutMachine(a, { title: name, ...opts });
@@ -23,7 +35,7 @@ for (const [name, [song, opts]] of Object.entries(cases)) {
     if (b >= 0) { const B = m.blocks[b]; cells.push([x, y, z, B.java.name, B.java.props, B.bedrock.name, bedrockStatesFor(B, 'n'), B.kind ?? '', B.note ?? null]); }
   }
   let mm = m;
-  if (process.env.BS_MUTATE && name === 'edge') {
+  if (process.env.NB_MUTATE && name === 'edge') {
     mm = { ...m, grid: Int16Array.from(m.grid), blocks: [...m.blocks] };
     const own = (p, f) => { const B = structuredClone(mm.blocks[mm.grid[p]]); f(B); mm.blocks.push(B); mm.grid[p] = mm.blocks.length - 1; };
     const nb = m.notes.find(n => n.note < 24 && n.tick > 40), np = (nb.y * m.sz + nb.z) * m.sx + nb.x;
