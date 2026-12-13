@@ -82,8 +82,8 @@ if JAVA:
     perr = [l for l in log.splitlines() if re.search(r"failed to (load|parse)|couldn't load|unknown function|incompatible|Unknown or incomplete command", l)]
     verdict(not perr, f'pack/command errors: {len(perr)}' + (f' e.g. {perr[:3]}' if perr else ''))
 else:
-    ok = {(m[1], m[2]): int(m[3]) for m in re.finditer(r'for ok:(\w+):(\w+):[^\n]*\n- bs: (-?\d+)', log)}
-    fails = sorted(set(re.findall(r'F:(\w+):(\w+):(-?\d+),(-?\d+),(-?\d+)', log)))
+    ok = {(m[1], m[2]): int(m[3]) for m in re.finditer(r'for ok:([\w-]+):(\w+):[^\n]*\n- bs: (-?\d+)', log)}
+    fails = sorted(set(re.findall(r'F:([\w-]+):(\w+):(-?\d+),(-?\d+),(-?\d+)', log)))
     rows = [f'{k}:{ok.get(tuple(k.split(":")))}/{n}' for k, n in X['expect'].items()]
     verdict(all(ok.get(tuple(k.split(':'))) == n for k, n in X['expect'].items()) and not fails, 'blocks and states: ' + ' '.join(rows) + (f' wrong e.g. {fails[:4]}' if fails else ''))
     errs = [l for l in log.splitlines() if re.search(r'\b(ERROR|WARN)\b', l) and not re.search(r'\[Scripting\] BS(PLAY|INST|BTN|RUN|DONE|MISSING)\b|No targets matched|[Tt]elemetry|Content logging', l)]
