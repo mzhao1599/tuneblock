@@ -2,15 +2,19 @@
 // every machine (Java rules, game ticks) that must play exactly the song's notes at the song's times.
 // usage: node test/redstone.mjs
 import { parseMidi, writeMidi, arrange, fitGrid, pickInstrument, EXAMPLES, INSTRUMENTS } from '../song.js';
-import { layoutMachine, materials, viewModel, machineMesh, playback } from '../redstone.js';
-import { machineStructure, exportMachineDatapack, exportMachineMcpack, machineLitematic, machineSchem, machineMcstructure, facingCells, machineSlug } from '../export-redstone.js';
-import { edgeSong } from './songs.mjs';
+import { layoutMachine, materials, machineMesh, playback } from '../redstone.js';
+import { machineStructure, exportMachineDatapack, exportMachineMcpack, machineMcstructure, facingCells, machineSlug } from '../export-redstone.js';
+import { edgeSong } from './edge-song.mjs';
 
 let fails = 0;
 const ok = (c, msg) => { if (!c) { fails++; console.log('FAIL', msg); } };
 const eq = (a, b, msg) => ok(JSON.stringify(a) === JSON.stringify(b), `${msg}: got ${JSON.stringify(a)} want ${JSON.stringify(b)}`);
 
 import { simulate, checkPlays } from './redstone-sim.mjs';
+import { writeFileSync, rmSync } from 'fs';
+import { execFileSync } from 'child_process';
+import { join } from 'path';
+import { tmpdir } from 'os';
 
 // ---------- MIDI parser ----------
 {
@@ -102,8 +106,6 @@ for (const [name, song, opts] of songs) {
   eq([nbt[0], nbt[1]], [0x1f, 0x8b], 'java structure is gzip');
   const dp = await exportMachineDatapack(m), mp = await exportMachineMcpack(m);
   eq([dp[0], dp[1], mp[0], mp[1]], [0x50, 0x4b, 0x50, 0x4b], 'datapack + mcpack are zips');
-  const lit = await machineLitematic(m), sch = await machineSchem(m);
-  eq([lit[0], sch[0]], [0x1f, 0x1f], 'litematic + schem gzip');
   for (const fc of ['n', 's', 'e', 'w']) {
     const F = facingCells(m, fc), b = machineMcstructure(m, fc, F);
     ok(b.length > 100, `mcstructure ${fc}`);
@@ -115,8 +117,13 @@ for (const [name, song, opts] of songs) {
   const mats = Object.fromEntries(materials(m));
   eq(mats['note block'], m.notes.length, 'materials: one note block per note');
   ok(mats['redstone repeater'] === m.path.filter(p => p.k === 'rep').length, 'materials: repeaters');
-  const vm = viewModel(m), mesh = machineMesh(m);
-  ok(vm.total > 0 && mesh.idx.length > 0 && mesh.layerEnd.length === 3, 'view model + mesh');
+  const mesh = machineMesh(m);
+  ok(mesh.idx.length > 0 && mesh.layerEnd.length === 3, 'mesh');
+  for (const [z, ext] of [[dp, 'zip'], [mp, 'mcpack']]) { // every text file in the packs is filled in (no ${ left) and says noteblock
+    const f = join(tmpdir(), `nb-test-${process.pid}.${ext}`); writeFileSync(f, z);
+    const txt = execFileSync('unzip', ['-p', f, '*.mcfunction', ext === 'zip' ? '*.mcmeta' : '*.json'], { encoding: 'latin1' }); rmSync(f);
+    ok(txt.includes('noteblock_placed') && !txt.includes('${') && !/blockshot/i.test(txt), `${ext}: function text filled in`);
+  }
 }
 console.log(fails ? `${fails} FAILED` : 'ALL PASS');
 process.exit(fails ? 1 : 0);
