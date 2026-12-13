@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Local server: threaded, deep listen queue (the page loads ~30 modules at once).
-usage: serve.py [port] [dir] [--prod] [--coi] [--log]
+"""Local server: threaded, deep listen queue (the page loads its modules at once).
+usage: serve.py [port] [dir] [--prod] [--log]
   default  dev: no-cache on code, so a reload always gets the newest files (the flat repo, ?v import map)
   --prod   the release headers from tools/HOSTING.md (index.html no-cache, r/** immutable); serve dist/ with it
-  --coi    also send COOP/COEP (cross-origin isolation, for threaded WASM; see HOSTING.md)
   --log    print each request (method, path, status) to stdout"""
 import sys, functools
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
@@ -21,9 +20,6 @@ class H(SimpleHTTPRequestHandler):
                 self.send_header('Cache-Control', 'no-cache')
         elif path.endswith(('.js', '.html', '/')):
             self.send_header('Cache-Control', 'no-cache')
-        if '--coi' in flags:
-            self.send_header('Cross-Origin-Opener-Policy', 'same-origin')
-            self.send_header('Cross-Origin-Embedder-Policy', 'credentialless')
         super().end_headers()
     def log_message(self, fmt, *a):
         if '--log' in flags:

@@ -1,7 +1,7 @@
 // Immutable release: builds dist/ for a static host (tools/HOSTING.md).
 //   dist/index.html        the only file that changes between releases (serve it no-cache)
 //   dist/r/<VERSION>/...   every module and asset of this release (serve it immutable, cached for a year)
-// Every relative import (a module's, the worker's, the worker's nested ones) resolves inside r/<VERSION>/, so a page
+// Every relative import resolves inside r/<VERSION>/, so a page
 // opened on an older release keeps loading that release's files after a new one goes out. Releases add to dist:
 // build on top of the last deployed dist (or a copy of it) and older r/<V>/ folders stay. Nothing is deleted.
 // A VERSION that was already released with other bytes is refused: bump VERSION in index.html. The check reads the
@@ -37,7 +37,7 @@ try {
   if (loose.length) console.warn(`release: warning: untracked files left out (git add them to ship): ${loose.join(', ')}`);
 } catch { files = walk(SRC); }
 files = files.filter(ships).sort();
-if (!files.includes('app.js') || !files.includes('pipeline.worker.js')) die('app.js / pipeline.worker.js missing from ' + SRC);
+if (!files.includes('app.js')) die('app.js missing from ' + SRC);
 
 // Every relative URL in a module ('./x.js', './gallery/') must point inside the release.
 const shipped = new Set(files), dirs = new Set(files.flatMap(f => f.split('/').slice(0, -1).map((_, k, a) => a.slice(0, k + 1).join('/') + '/')));
@@ -79,12 +79,9 @@ if (existsSync(dest)) {
   console.log(`r/${VERSION}/ already released with these exact files; index.html rewritten`);
 } else renameSync(tmp, dest);
 
-// Host files: cache and isolation rules for Netlify / Cloudflare Pages (_headers), and .nojekyll so GitHub Pages serves every file.
-const ISO = '  Cross-Origin-Opener-Policy: same-origin\n  Cross-Origin-Embedder-Policy: credentialless\n'; // threaded WASM (HOSTING.md)
-writeFileSync(join(OUT, '_headers'), `/*\n${ISO}/\n  Cache-Control: no-cache\n/index.html\n  Cache-Control: no-cache\n/r/*\n  Cache-Control: public, max-age=31536000, immutable\n`);
+// Host files: cache rules for Netlify / Cloudflare Pages (_headers), and .nojekyll so GitHub Pages serves every file.
+writeFileSync(join(OUT, '_headers'), `/\n  Cache-Control: no-cache\n/index.html\n  Cache-Control: no-cache\n/r/*\n  Cache-Control: public, max-age=31536000, immutable\n`);
 writeFileSync(join(OUT, '.nojekyll'), '');
-// Link-preview images are fetched by crawlers at a fixed absolute URL (og:image), so they also sit at the root.
-for (const f of ['og.png']) if (existsSync(join(SRC, f))) copyFileSync(join(SRC, f), join(OUT, f));
 writeFileSync(join(OUT, '.index.html.tmp'), page);
 renameSync(join(OUT, '.index.html.tmp'), join(OUT, 'index.html')); // the switch to the new release, last
 if (!ledger[VERSION]) {

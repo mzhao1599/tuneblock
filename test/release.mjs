@@ -24,7 +24,7 @@ const release = out => {
 mkdirSync(repo, { recursive: true });
 git('init', '-q'); git('config', 'user.email', 't@t'); git('config', 'user.name', 't');
 put('index.html', page('1')); put('app.js', "import './core.js';\n"); put('core.js', 'export const a = 1;\n');
-put('pipeline.worker.js', '\n'); put('icon.png', 'png');
+put('icon.png', 'png');
 git('add', '-A'); git('commit', '-qm', 'one');
 put('scratch.js', 'secret notes\n'); // untracked: must not ship
 
