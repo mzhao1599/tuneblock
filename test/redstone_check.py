@@ -66,7 +66,7 @@ def expected(case):  # Counter of (relative tick, sound) the song asks for; soun
     for t, pitch, ch, prog in ns:
         k = round((t - t0) / g)
         if ch == 9: want[(k, 'drum:' + DRUM.get(pitch, 'hat'))] += 1
-        else: want[(k, pitch)] += 1; fam[(k, pitch)] = allowed(prog)
+        else: want[(k, pitch)] += 1; fam[(k, pitch)] = fam.get((k, pitch), set()) | allowed(prog)  # two parts may share a tick + pitch
     return want, fam
 
 allpass = True
