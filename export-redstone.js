@@ -6,6 +6,7 @@
 import { n, encode, gzip, DATA_VERSION } from './nbt.js';
 import { zip } from './zip.js';
 import { FACINGS, worldOf, tiles, dispatcher, PLACED_TAG, ROT, JAVA_TILE, packMeta, BEDROCK_BLOCK_VERSION, BEDROCK_TILE } from './export-common.js';
+import { DIRS, BED_DIR, NAME } from './redstone.js';
 
 export const APP = 'Tuneblock'; // the name players see in packs and chat (working title in code: Noteblock)
 const NS = 'noteblock';         // function / structure namespace in both editions
@@ -34,13 +35,13 @@ export function machineSlug(m) {
   const base = String(m.title).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 20) || 'song';
   return 'song_' + base + '_' + (h >>> 0).toString(36).slice(0, 4);
 }
-const lines = m => ['Press to play:', ...signLines(m.title || 'Song')].slice(0, 4);
+const lines = m => ['Press to play:', ...signLines(m.title || 'Song')];
 const props = p => n.comp(Object.fromEntries(Object.entries(p).map(([k, v]) => [k, n.str(String(v))])));
 const javaState = b => { const v = { Name: n.str(b.java.name) }; if (Object.keys(b.java.props).length) v.Properties = props(b.java.props); return v; };
 // Java sign block entity in the 1.20.1 form (DataVersion 3465); newer games upgrade the JSON text on load
-const javaSign = (m, id = true) => {
+const javaSign = m => {
   const text = l => n.comp({ color: n.str('black'), has_glowing_text: n.byte(0), messages: n.list('str', [0, 1, 2, 3].map(k => ({ v: JSON.stringify({ text: l[k] ?? '' }) }))) });
-  return { ...(id ? { id: n.str('minecraft:sign') } : {}), front_text: text(lines(m)), back_text: text([]), is_waxed: n.byte(1) };
+  return { id: n.str('minecraft:sign'), front_text: text(lines(m)), back_text: text([]), is_waxed: n.byte(1) };
 };
 const at = (m, x, y, z) => m.grid[(y * m.sz + z) * m.sx + x];
 
@@ -81,12 +82,10 @@ export async function exportMachineDatapack(m) {
 
 // ---------- Bedrock ----------
 // Model direction -> world direction for a player facing fc (model +x -> their right, model +z -> toward them).
-const DV = { e: [1, 0], w: [-1, 0], s: [0, 1], n: [0, -1] };
 const turn = (dir, fc) => {
-  const { f, r } = FACINGS[fc], [dx, dz] = DV[dir], v = [dx * r[0] - dz * f[0], dx * r[1] - dz * f[1]];
-  return Object.keys(DV).find(k => DV[k][0] === v[0] && DV[k][1] === v[1]);
+  const { f, r } = FACINGS[fc], [dx, dz] = DIRS[dir], v = [dx * r[0] - dz * f[0], dx * r[1] - dz * f[1]];
+  return Object.keys(DIRS).find(k => DIRS[k][0] === v[0] && DIRS[k][1] === v[1]);
 };
-const BED_DIR = { s: 0, w: 1, n: 2, e: 3 }, NAME = { s: 'south', w: 'west', n: 'north', e: 'east' };
 const SIGN_DIR = { n: 0, s: 8, e: 4, w: 12 }; // sign facing a player who looks this way (0 = text faces south)
 export function bedrockStatesFor(b, fc) {
   const s = { ...b.bedrock.states };

@@ -33,8 +33,8 @@ export const blockOf = id => {
 // model directions: e = +x, w = -x, s = +z (front, toward the player), n = -z
 export const DIRS = { e: [1, 0], w: [-1, 0], s: [0, 1], n: [0, -1] };
 const OPP = { e: 'w', w: 'e', s: 'n', n: 's' };
-const BED_DIR = { s: 0, w: 1, n: 2, e: 3 }; // Bedrock repeater "direction" (proven in game: same meaning as Java facing)
-const NAME = { s: 'south', w: 'west', n: 'north', e: 'east' };
+export const BED_DIR = { s: 0, w: 1, n: 2, e: 3 }; // Bedrock repeater "direction" (proven in game: same meaning as Java facing)
+export const NAME = { s: 'south', w: 'west', n: 'north', e: 'east' };
 
 // A repeater whose input is on side `from` (Java "facing" = the input side; output goes the other way).
 export function repeater(from, delay) {

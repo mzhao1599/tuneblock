@@ -7,10 +7,10 @@
 //   !            after a note outside the song's key (D#5!): marks an accidental as meant
 //   |            bar line: every bar must add up to the meter (the first may be the declared pickup)
 //   @3           from here on, one unit lasts 3 redstone ticks (0.1 s each): tempo changes
-import { writeMidi, parseMidi, INSTRUMENTS, TICK } from './song.js';
+import { writeMidi, parseMidi, INSTRUMENTS, TICK, MAX_SECONDS, inRange } from './song.js';
 
 export const TAGS = { classical: 'Classical', holiday: 'Holiday', folk: 'Folk', game: 'Heard in games', spooky: 'Spooky', birthday: 'Birthday', kids: 'Kids' };
-const PROG = { harp: 0, bass: 32, guitar: 24, flute: 73, bell: 9, chime: 14, xylophone: 13, iron_xylophone: 11, bit: 80, banjo: 105, pling: 88, cow_bell: 113, didgeridoo: 56 };
+export const PROG = { harp: 0, bass: 32, guitar: 24, flute: 73, bell: 9, chime: 14, xylophone: 13, iron_xylophone: 11, bit: 80, banjo: 105, pling: 88, cow_bell: 113, didgeridoo: 56 };
 const LETTER = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const MAJOR = [0, 2, 4, 5, 7, 9, 11];
 // pitch classes in a key ('G', 'Bb', 'F#m'...); minor keys also allow the raised 6th and 7th
@@ -50,7 +50,7 @@ export function parsePart(text, { key, bar, pickup = 0, t, transpose = 0 }) {
   const near = (a, x) => Math.abs(a - x) < 1e-9;
   bars.forEach((u, k) => {
     const first = k === 0, last = k === bars.length - 1;
-    if (near(u, bar) || (first && pickup && near(u, pickup)) || (last && (near(u, bar - pickup) || bars.length === 1 && u < bar))) return;
+    if (near(u, bar) || (first && pickup && near(u, pickup)) || (last && near(u, bar - pickup))) return;
     throw new Error(`bar ${k + 1} has ${+u.toFixed(4)} units, want ${first && pickup ? `${pickup} (pickup) or ` : ''}${bar}`);
   });
   return { notes, ticks: tick, bars };
@@ -70,12 +70,12 @@ export function checkSong(s) {
     if (!PROG.hasOwnProperty(p.inst)) { bad.push(`part ${k}: unknown instrument ${p.inst}`); continue; }
     try {
       const r = parsePart(p.notes, partOpts(s, p)), { base } = INSTRUMENTS[p.inst];
-      const out = r.notes.flatMap(n => n.pitches).filter(x => x < base || x > base + 24);
+      const out = r.notes.flatMap(n => n.pitches).filter(x => !inRange(p.inst, x));
       if (out.length) bad.push(`part ${k} (${p.inst}): ${out.length} notes outside its range ${base}..${base + 24}, e.g. ${out[0]}`);
       if (len === null) len = r.ticks; else if (r.ticks !== len) bad.push(`part ${k} is ${r.ticks} ticks long, part 0 is ${len}`);
     } catch (e) { bad.push(`part ${k}: ${e.message}`); }
   }
-  if (len !== null && len * TICK > 90) bad.push(`${(len * TICK).toFixed(1)} s is longer than 90 s`);
+  if (len !== null && len * TICK > MAX_SECONDS) bad.push(`${(len * TICK).toFixed(1)} s is longer than ${MAX_SECONDS} s`);
   return bad;
 }
 

@@ -4,14 +4,15 @@
 // Also: no shipped code names Blockshot (comments may say where code was copied from) or the game the Korobeiniki tune is famous from.
 // usage: node test/bank.mjs   (exit 1 on any failure)
 import { readFileSync, readdirSync } from 'fs';
-import { SONGS, checkSong, songNotes, parsePart, TAGS } from '../bank.js';
-import { arrange } from '../song.js';
+import { SONGS, checkSong, songNotes, songMidi, PROG, TAGS } from '../bank.js';
+import { arrange, programInstrument } from '../song.js';
 import { layoutMachine, materials } from '../redstone.js';
 import { checkPlays } from './redstone-sim.mjs';
 
 let fails = 0;
 const ok = (c, msg) => { if (!c) { fails++; console.log('FAIL', msg); } };
 
+for (const [k, v] of Object.entries(PROG)) ok(programInstrument(v) === k, `PROG ${k} -> program ${v} arranges onto ${programInstrument(v)}`);
 ok(SONGS.length >= 40, `at least 40 songs (${SONGS.length})`);
 ok(new Set(SONGS.map(s => s.id)).size === SONGS.length, 'song ids are unique');
 for (const t of Object.keys(TAGS)) ok(SONGS.some(s => s.tags.includes(t)), `tag ${t} has songs`);
@@ -22,7 +23,7 @@ for (const s of SONGS) {
   const a = arrange(songNotes(s)), m = layoutMachine(a, { title: s.title });
   ok(a.speed === 1 && a.cut === 0 && a.dropped === 0 && a.folded === 0, `${s.id}: arranged as written (speed ${a.speed}, cut ${a.cut}, dropped ${a.dropped}, folded ${a.folded})`);
   ok(m.sx <= 64 && m.sz <= 64 && m.late === 0 && m.dropped === 0 && m.cut === 0, `${s.id}: machine ${m.sx}x${m.sz}, late ${m.late}, dropped ${m.dropped}, cut ${m.cut}`);
-  const want = s.parts.reduce((n, p) => n + parsePart(p.notes, { key: s.key, bar: s.bar, pickup: s.pickup, t: s.t }).notes.reduce((k, x) => k + x.pitches.length, 0), 0);
+  const want = songMidi(s).tracks.reduce((n, t) => n + t.notes.length, 0);
   ok(m.notes.length === want, `${s.id}: every written note gets a note block (${m.notes.length} of ${want})`);
   ok(new Set(m.notes.map(n => n.inst)).size === new Set(s.parts.map(p => p.inst)).size, `${s.id}: each part on its own instrument`);
   const bad = checkPlays(m, a.events);

@@ -117,7 +117,7 @@ export function writeMidi({ bpm = 120, tracks }) {
 }
 
 // ---------- instrument choice ----------
-const inRange = (inst, pitch) => pitch >= INSTRUMENTS[inst].base && pitch <= INSTRUMENTS[inst].base + 24;
+export const inRange = (inst, pitch) => pitch >= INSTRUMENTS[inst].base && pitch <= INSTRUMENTS[inst].base + 24;
 // General MIDI program family -> preferred note-block instrument
 export function programInstrument(prog) {
   if (prog >= 8 && prog <= 10) return 'bell';             // celesta, glockenspiel, music box

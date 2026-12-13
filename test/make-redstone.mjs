@@ -7,7 +7,7 @@
 // usage: node test/make-redstone.mjs <outdir>
 import { writeFileSync, mkdirSync } from 'fs';
 import { parseMidi, writeMidi, arrange, fitGrid } from '../song.js';
-import { SONGS, songMidi } from '../bank.js';
+import { SONGS, songMidi, songNotes } from '../bank.js';
 import { layoutMachine } from '../redstone.js';
 import { exportMachineDatapack, exportMachineMcpack, machineSlug, bedrockStatesFor } from '../export-redstone.js';
 import { edgeSong } from './edge-song.mjs';
@@ -16,7 +16,7 @@ const out = process.argv[2];
 mkdirSync(out, { recursive: true });
 // Bank songs to play in the game, picked by computation: the first song on the page, the longest, the most chord-heavy
 // (most 3-note steps), the biggest footprint and the most notes, each time the best one not already picked.
-const stats = SONGS.map(s => { const a = arrange(parseMidi(writeMidi(songMidi(s))).notes), m = layoutMachine(a, { title: s.title });
+const stats = SONGS.map(s => { const a = arrange(songNotes(s)), m = layoutMachine(a, { title: s.title });
   return { s, sec: a.seconds, chords: a.events.filter(e => e.notes.length === 3).length, area: m.sx * m.sz, notes: m.notes.length }; });
 const picked = [stats[0]];
 for (const k of ['sec', 'chords', 'area', 'notes']) picked.push(stats.filter(x => !picked.includes(x)).sort((a, b) => b[k] - a[k])[0]);
