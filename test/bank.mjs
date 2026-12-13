@@ -49,5 +49,12 @@ for (const s of SONGS) {
     ok(!/tetris/i.test(txt), `${f}: no "tetris"`);
   }
 }
+// index.html's MODULES list (the ?v= import map) names exactly the page's modules, so no file loads unversioned
+{
+  const root = new URL('..', import.meta.url).pathname, html = readFileSync(root + 'index.html', 'utf8');
+  const mods = JSON.parse(html.match(/const MODULES = (\[[^\]]*\])/)[1].replace(/'/g, '"')).sort();
+  const js = readdirSync(root).filter(f => f.endsWith('.js')).map(f => f.slice(0, -3)).sort();
+  ok(JSON.stringify(mods) === JSON.stringify(js), `MODULES in index.html ${mods} = page modules ${js}`);
+}
 console.log(fails ? `${fails} FAILED` : `ALL PASS (${SONGS.length} songs)`);
 process.exit(fails ? 1 : 0);
