@@ -1,8 +1,8 @@
 // Tuneblock page: search or browse the bank, pick a song, hear it, see the machine, download it for Java or Bedrock.
 // Everything runs in the page; no uploads, nothing sent anywhere.
 import { SONGS, TAGS, songNotes } from './bank.js';
-import { arrange, INSTRUMENTS, TICK } from './song.js';
-import { layoutMachine, materials } from './redstone.js';
+import { arrange, TICK } from './song.js';
+import { layoutMachine, materials, playback, seconds } from './redstone.js';
 import { exportMachineDatapack, exportMachineMcpack, machineInfo } from './export-redstone.js';
 import { saveFile } from './save.js';
 
@@ -47,9 +47,9 @@ function pick(id, fromList = false) {
   $('title').textContent = s.title;
   $('by').textContent = s.by;
   $('source').textContent = `Public domain: ${s.source}`;
-  const blocks = materials(m).reduce((n, [, k]) => n + k, 0);
-  $('stats').textContent = `${(m.ticks * TICK).toFixed(0)} s · ${m.notes.length} notes · machine ${m.sx} × ${m.sz} blocks, ${m.sy} high · ${blocks} blocks`;
-  $('mats').replaceChildren(...materials(m).map(([name, k]) => Object.assign(document.createElement('li'), { textContent: `${k} × ${name}` })));
+  const mats = materials(m), blocks = mats.reduce((n, [, k]) => n + k, 0);
+  $('stats').textContent = `${seconds(m).toFixed(0)} s · ${m.notes.length} notes · machine ${m.sx} × ${m.sz} blocks, ${m.sy} high · ${blocks} blocks`;
+  $('mats').replaceChildren(...mats.map(([name, k]) => Object.assign(document.createElement('li'), { textContent: `${k} × ${name}` })));
   for (const b of ['play', 'java', 'bedrock']) $(b).disabled = false;
   for (const b of $('list').querySelectorAll('button[data-id]')) b.setAttribute('aria-current', b.dataset.id === s.id);
   history.replaceState(null, '', '#' + s.id);
@@ -87,10 +87,10 @@ function play() {
   stop();
   const ac = S.ctx, out = ac.createGain(), t0 = ac.currentTime + 0.15;
   out.gain.value = 0.7; out.connect(ac.destination);
-  for (const n of S.m.notes) voice(ac, out, n.inst, INSTRUMENTS[n.inst].base + n.note, t0 + (n.tick - 1) * TICK);
+  for (const n of playback(S.m)) voice(ac, out, n.inst, n.pitch, t0 + (n.tick - 1) * TICK);
   S.out = out;
   $('play').textContent = '■ Stop';
-  S.timer = setTimeout(stop, (S.m.ticks * TICK + 2) * 1000);
+  S.timer = setTimeout(stop, (seconds(S.m) + 2) * 1000);
   window.tuneblockPreview = { id: S.song.id, notes: S.m.notes.length, startedAt: t0, state: ac.state };
 }
 function stop() {
