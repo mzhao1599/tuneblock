@@ -5,6 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tuneblock: public-domain songs as Minecraft note-block machines</title>
 <meta name="description" content="Pick a public-domain song, hear it, and place it in Minecraft Java or Bedrock as a working note-block machine with one command.">
+<!-- Social card. Crawlers don't run JS, so the address is written out here. og.png is a real render of the page's
+     3D machine plus the title (1200 x 630); tools/release.mjs also copies it to the dist root. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Tuneblock">
+<meta property="og:title" content="Tuneblock: public-domain songs as Minecraft note-block machines">
+<meta property="og:description" content="Pick a song, hear it, and place it in Minecraft Java or Bedrock as a working note-block machine with one command. No mods.">
+<meta property="og:url" content="https://tuneblock.pages.dev/">
+<meta property="og:image" content="https://tuneblock.pages.dev/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Tuneblock title beside a 3D view of a note-block machine">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Tuneblock: public-domain songs as Minecraft note-block machines">
+<meta name="twitter:description" content="Pick a song, place it in Minecraft Java or Bedrock as a note-block machine. One command, no mods.">
+<meta name="twitter:image" content="https://tuneblock.pages.dev/og.png">
 <style>
 :root { --ink: #17212b; --soft: #5a6773; --line: #d5dde4; --bg: #f5f7f9; --card: #fff; --acc: #2f7d4f; --acc2: #24603d; }
 * { box-sizing: border-box; }
@@ -103,7 +118,7 @@ footer { color: var(--soft); font-size: .8rem; padding: 0 16px 24px; }
 // Versioned module URLs: bump VERSION on every deploy. Every module in MODULES loads as name.js?v=VERSION through
 // the import map, so a page never mixes files from two deploys. tools/release.mjs sets RELEASE = true in
 // dist/index.html: a release keeps every file under r/<VERSION>/, so relative imports stay inside one deploy by path.
-const VERSION = '2026-12-13.2';
+const VERSION = '2026-12-14.1';
 const RELEASE = false;
 const MODULES = ['app', 'viewer', 'bank', 'songs', 'song', 'redstone', 'blocks', 'export-redstone', 'export-common', 'nbt', 'zip', 'save'];
 function oops(err) {

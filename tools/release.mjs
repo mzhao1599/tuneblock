@@ -82,6 +82,8 @@ if (existsSync(dest)) {
 // Host files: cache rules for Netlify / Cloudflare Pages (_headers), and .nojekyll so GitHub Pages serves every file.
 writeFileSync(join(OUT, '_headers'), `/\n  Cache-Control: no-cache\n/index.html\n  Cache-Control: no-cache\n/r/*\n  Cache-Control: public, max-age=31536000, immutable\n`);
 writeFileSync(join(OUT, '.nojekyll'), '');
+// Link-preview images are fetched by crawlers at a fixed absolute URL (og:image), so they also sit at the root.
+for (const f of ['og.png']) if (existsSync(join(SRC, f))) copyFileSync(join(SRC, f), join(OUT, f));
 writeFileSync(join(OUT, '.index.html.tmp'), page);
 renameSync(join(OUT, '.index.html.tmp'), join(OUT, 'index.html')); // the switch to the new release, last
 if (!ledger[VERSION]) {
