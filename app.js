@@ -30,7 +30,7 @@ function renderList() {
     li.append(b); return li;
   }));
   $('none').hidden = shown.length > 0;
-  $('none').textContent = S.tag && findSongs($('q').value).length ? `No ${TAGS[S.tag]} song matches. Try All, or clear the search.` : 'No song matches. Try a composer, or clear the search.';
+  if (!shown.length) $('none').textContent = S.tag && findSongs($('q').value).length ? `No ${TAGS[S.tag]} song matches. Try All, or clear the search.` : 'No song matches. Try a composer, or clear the search.';
 }
 $('list').addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (b) pick(b.dataset.id, true); });
 
@@ -144,5 +144,5 @@ renderList();
 // The address names the song: read on load and whenever it changes (back button, an edited or pasted link). Ids are
 // plain a-z0-9-, matched in any case; an unknown one falls back to the first song.
 const fromHash = () => location.hash.slice(1).toLowerCase() || SONGS[0].id;
-addEventListener('hashchange', () => { if (fromHash() !== S.song?.id) pick(fromHash()); });
+addEventListener('hashchange', () => { const id = fromHash(); if (id !== S.song?.id) pick(id); });
 pick(fromHash());

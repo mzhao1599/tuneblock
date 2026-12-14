@@ -5,7 +5,8 @@ const KEEP_MS = 60000;
 let kept = []; // [{ url, at }]
 export function saveFile(data, name, type = 'application/octet-stream') {
   const now = Date.now();
-  kept = kept.filter(k => now - k.at < KEEP_MS || URL.revokeObjectURL(k.url));
+  for (const k of kept) if (now - k.at >= KEEP_MS) URL.revokeObjectURL(k.url);
+  kept = kept.filter(k => now - k.at < KEEP_MS);
   const a = document.createElement('a'), url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type }));
   kept.push({ url, at: now });
   a.href = url; a.download = name;
