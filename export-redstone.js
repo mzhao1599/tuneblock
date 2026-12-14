@@ -26,8 +26,11 @@ export function signLines(title) {
 }
 
 
-// Slug from the song title + a hash of the machine, so two machines never overwrite each other in one world.
+// Command name. A bank song (m.id) uses its id, short and easy to type (twinkle, o_come_all_ye_faithful); a newer
+// arrangement of the same song replaces the older one in a world. Without an id: title + a hash of the machine.
+// Only a-z, 0-9 and _: valid in Java function paths and Bedrock function and structure names.
 export function machineSlug(m) {
+  if (m.id) return String(m.id).toLowerCase().replace(/[^a-z0-9]+/g, '_');
   let h = 0x811c9dc5;
   const mix = s => { for (const c of s) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } };
   mix(`${m.sx},${m.sy},${m.sz},${m.title}|`);
@@ -177,6 +180,7 @@ export const machineInfo = m => {
       `Edit your world (or create one): Behavior Packs > Available > activate "${APP}: ${m.title}". In Game settings turn Cheats ON.`,
       `Stand on flat open ground, look the way you want it, and type /function ${NS}/${slug}`,
       'Press the button on the start block (near left, by the sign). Stay close: Bedrock only runs redstone near you (simulation distance).',
+      'Xbox, PlayStation or Switch can\'t open files: do steps 1 and 2 on a phone, tablet or PC, upload that world to a Realm, and play it from the Realm on your console.',
     ] },
   };
 };

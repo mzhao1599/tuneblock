@@ -41,7 +41,7 @@ const viewerReady = import('./viewer.js').then(v => { viewer = v.createViewer($(
 function pick(id, fromList = false) {
   const s = SONGS.find(x => x.id === id) ?? SONGS[0], my = ++picks;
   stop();
-  const m = layoutMachine(arrange(songNotes(s)), { title: s.title });
+  const m = layoutMachine(arrange(songNotes(s)), { title: s.title, id: s.id });
   S.song = s; S.m = m;
   $('title').textContent = s.title;
   $('by').textContent = s.sub ? `${s.by} · ${s.sub}` : s.by;

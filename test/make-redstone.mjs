@@ -27,7 +27,7 @@ for (const id of (process.env.NB_EXTRA ?? '').split(',').filter(Boolean)) {
   if (!x) throw new Error('NB_EXTRA: no song ' + id);
   if (!picked.includes(x)) picked.push(x);
 }
-const cases = { edge: [edgeSong(), { width: 50 }], ...Object.fromEntries(picked.map(x => [x.s.id, [songMidi(x.s), { title: x.s.title }]])) };
+const cases = { edge: [edgeSong(), { width: 50 }], ...Object.fromEntries(picked.map(x => [x.s.id, [songMidi(x.s), { title: x.s.title, id: x.s.id }]])) };
 console.error('bank songs picked: ' + picked.map((x, k) => `${x.s.id} (${['first', 'longest', 'most chords', 'biggest', 'most notes'][k] ?? 'extra'}: ${x.sec.toFixed(1)} s, ${x.chords} chords, ${x.area} cells, ${x.notes} notes)`).join(', '));
 // edge (every instrument, every delay, a wide machine) is placed all 5 ways; the bank songs by the console command.
 // Bedrock allows 10 ticking areas, one per placement. Played: edge console + east, and every bank song.

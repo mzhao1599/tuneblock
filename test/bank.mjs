@@ -7,6 +7,7 @@ import { readFileSync, readdirSync } from 'fs';
 import { SONGS, checkSong, songNotes, songMidi, PROG, TAGS, findSongs } from '../bank.js';
 import { arrange, programInstrument } from '../song.js';
 import { layoutMachine, materials } from '../redstone.js';
+import { machineSlug, machineInfo } from '../export-redstone.js';
 import { checkPlays } from './redstone-sim.mjs';
 
 let fails = 0;
@@ -46,6 +47,24 @@ for (const [q, id] of [['tetris', 'korobeiniki'], ['happy birthday', 'happy-birt
   ['frere', 'frere-jacques'], ['BEETHOVEN', 'ode']])
   ok(findSongs(q).some(s => s.id === id), `search "${q}" finds ${id} (got ${findSongs(q).map(s => s.id).slice(0, 5)})`);
 ok(findSongs('zzqx').length === 0, 'search for nonsense finds nothing');
+// kind words: every holiday song answers christmas / xmas / carol, every kids song nursery; anthems by "anthem";
+// punctuation never blocks a match (he's = hes, Row, Row = row row)
+for (const [q, tag] of [['christmas', 'holiday'], ['xmas', 'holiday'], ['carol', 'holiday'], ['nursery', 'kids'], ['halloween', 'spooky']])
+  for (const s of SONGS.filter(x => x.tags.includes(tag))) ok(findSongs(q).includes(s), `search "${q}" finds ${tag} song ${s.id}`);
+for (const [q, id] of [['anthem', 'star-spangled-banner'], ['anthem', 'god-save-the-king'], ['national anthem', 'star-spangled-banner'], ['hes a jolly', 'jolly-good-fellow'],
+  ["he's a jolly", 'jolly-good-fellow'], ['he’s a jolly', 'jolly-good-fellow'], ['row row row', 'row-your-boat'], ['oh susanna', 'oh-susanna'], ['star spangled', 'star-spangled-banner'],
+  ['star-spangled', 'star-spangled-banner'], ['hark the herald', 'hark-herald'], ['brahms lullaby', 'brahms-lullaby'], ['jesu joy', 'jesu-joy']])
+  ok(findSongs(q).some(s => s.id === id), `search "${q}" finds ${id} (got ${findSongs(q).map(s => s.id).slice(0, 5)})`);
+ok(findSongs('!!!').length === SONGS.length, 'a query of only punctuation filters nothing');
+// command names: from the song id, short, typeable, unique, a valid Java function path and Bedrock function name
+{
+  const slugs = SONGS.map(s => machineSlug(layoutMachine(arrange(songNotes(s)), { title: s.title, id: s.id })));
+  for (const [k, s] of SONGS.entries()) ok(/^[a-z][a-z0-9_]*$/.test(slugs[k]) && slugs[k] === s.id.replace(/-/g, '_'), `${s.id}: command name ${slugs[k]}`);
+  ok(new Set(slugs).size === SONGS.length, 'command names are unique');
+  const tw = SONGS.find(s => s.id === 'twinkle'), info = machineInfo(layoutMachine(arrange(songNotes(tw)), { title: tw.title, id: tw.id }));
+  ok(info.bedrock.command === '/function noteblock/twinkle' && info.java.command === '/function noteblock:twinkle', `twinkle commands ${info.java.command} ${info.bedrock.command}`);
+  ok(info.bedrock.steps.some(t => /Xbox|PlayStation|Switch/.test(t) && /Realm/.test(t)), 'Bedrock steps say how to get it onto a console');
+}
 for (const s of SONGS) ok((s.sub === undefined || typeof s.sub === 'string') && (s.aka === undefined || Array.isArray(s.aka)), `${s.id}: sub is text, aka a list`);
 // shipped files: no Blockshot name left over. A game may be named only in search metadata (sub, shown as "used in ...",
 // and aka), never in a song's id, title, composer, source or tags, and nowhere else in the page.

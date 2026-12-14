@@ -83,7 +83,7 @@ function slots(i, w, isPath) {
 
 // ---------- layout ----------
 // arr: song.js arrange() result. -> machine (see bottom) or throws.
-export function layoutMachine(arr, { title = 'Song', width } = {}) {
+export function layoutMachine(arr, { title = 'Song', id, width } = {}) {
   const ev = arr.events;
   // cells needed if no corners: start + per event (repeaters for the gap + hub)
   let need = 1, prev = 0;
@@ -141,7 +141,7 @@ export function layoutMachine(arr, { title = 'Song', width } = {}) {
     kinds[j] = { k: 'hub', block: topNote ? INSTRUMENTS[topNote.inst].block : PLAIN, top: topNote, sides: sides.map((x, k) => ({ ...x, ...s[k] })), tick: T, want: e.tick };
     i = j;
   }
-  return build(kinds, w, { title, ticks: T, late, lateMax, dropped, cut });
+  return build(kinds, w, { title, id, ticks: T, late, lateMax, dropped, cut });
 }
 
 // kinds per path cell -> machine
