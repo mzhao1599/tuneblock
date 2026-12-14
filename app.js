@@ -53,7 +53,7 @@ function pick(id, fromList = false) {
   for (const b of ['play', 'java', 'bedrock']) $(b).disabled = b !== 'play' && S.building;
   for (const b of $('list').querySelectorAll('button[data-id]')) b.setAttribute('aria-current', b.dataset.id === s.id);
   history.replaceState(null, '', '#' + s.id);
-  if (my > 1) $('status').textContent = `${s.title} picked.`;
+  if (my > 1) $('said').textContent = `${s.title} picked.`; // screen readers only
   viewerReady.then(() => { if (my === picks) viewer?.show(m); });
   if (fromList && matchMedia('(max-width: 899px)').matches) $('song').scrollIntoView({ behavior: 'smooth' });
   window.tuneblockSong = { id: s.id, notes: m.notes.length, size: [m.sx, m.sy, m.sz], pick: my };
@@ -113,7 +113,7 @@ $('play').addEventListener('click', () => {
   const my = S.start = ++starts, blocked = () => { if (S.start !== my) return; stop(); $('status').textContent = NO_SOUND; };
   playButton(true);
   const slow = setTimeout(blocked, 1000);
-  S.ctx.resume().then(() => { clearTimeout(slow); if (S.start !== my) return; S.start = 0; if (S.ctx.state === 'running') play(); else blocked(); },
+  S.ctx.resume().then(() => { clearTimeout(slow); if (S.start !== my) return; if (S.ctx.state === 'running') play(); else blocked(); },
     () => { clearTimeout(slow); blocked(); });
 });
 
