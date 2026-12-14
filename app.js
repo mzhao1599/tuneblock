@@ -1,18 +1,16 @@
 // Tuneblock page: search or browse the bank, pick a song, hear it, see the machine, download it for Java or Bedrock.
 // Everything runs in the page; no uploads, nothing sent anywhere.
-import { SONGS, TAGS, songNotes } from './bank.js';
+import { SONGS, TAGS, songNotes, findSongs } from './bank.js';
 import { arrange, TICK } from './song.js';
 import { layoutMachine, materials, playback, seconds } from './redstone.js';
 import { exportMachineDatapack, exportMachineMcpack, machineInfo } from './export-redstone.js';
 import { saveFile } from './save.js';
 
 const $ = id => document.getElementById(id);
-const fold = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const S = { tag: null, song: null, m: null, ctx: null, playing: [], out: null, timer: 0 };
 let picks = 0; // newest pick wins: a slow step of an older pick never overwrites a newer one
 
 // ---------- list, search, tags ----------
-const hay = new Map(SONGS.map(s => [s, fold(`${s.title} ${s.by} ${s.tags.map(t => `${t} ${TAGS[t]}`).join(' ')}`)]));
 $('tags').innerHTML = [['', 'All'], ...Object.entries(TAGS)].map(([k, v]) => `<button data-tag="${k}" aria-pressed="${!k}">${v}</button>`).join('');
 $('tags').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -22,12 +20,13 @@ $('tags').addEventListener('click', e => {
 });
 $('q').addEventListener('input', renderList);
 function renderList() {
-  const words = fold($('q').value).split(/\s+/).filter(Boolean);
-  const shown = SONGS.filter(s => (!S.tag || s.tags.includes(S.tag)) && words.every(w => hay.get(s).includes(w)));
+  const shown = findSongs($('q').value, S.tag);
   $('list').replaceChildren(...shown.map(s => {
     const li = document.createElement('li'), b = document.createElement('button');
     b.dataset.id = s.id; b.setAttribute('aria-current', s === S.song);
-    b.append(Object.assign(document.createElement('span'), { textContent: s.title }), Object.assign(document.createElement('span'), { className: 'by', textContent: s.by }));
+    const t = Object.assign(document.createElement('span'), { textContent: s.title });
+    if (s.sub) t.append(Object.assign(document.createElement('small'), { textContent: s.sub }));
+    b.append(t, Object.assign(document.createElement('span'), { className: 'by', textContent: s.by }));
     li.append(b); return li;
   }));
   $('none').hidden = shown.length > 0;
@@ -45,7 +44,7 @@ function pick(id, fromList = false) {
   const m = layoutMachine(arrange(songNotes(s)), { title: s.title });
   S.song = s; S.m = m;
   $('title').textContent = s.title;
-  $('by').textContent = s.by;
+  $('by').textContent = s.sub ? `${s.by} · ${s.sub}` : s.by;
   $('source').textContent = `Public domain: ${s.source}`;
   const mats = materials(m), blocks = mats.reduce((n, [, k]) => n + k, 0);
   $('stats').textContent = `${seconds(m).toFixed(0)} s · ${m.notes.length} notes · machine ${m.sx} × ${m.sz} blocks, ${m.sy} high · ${blocks} blocks`;

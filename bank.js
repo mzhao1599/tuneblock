@@ -87,4 +87,15 @@ export function songMidi(s) {
 // -> notes as song.js parseMidi gives them (the same path a MIDI file would take)
 export const songNotes = s => parseMidi(writeMidi(songMidi(s))).notes;
 
-export { SONGS } from './songs.js';
+// Search: every word of the query must appear in the song's title, composer, subtitle (`sub`, shown), aliases (`aka`,
+// search only: other names people know it by) or tags. Accents and case are ignored ("frere" finds Frère).
+export const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const hay = new Map();
+export const searchText = s => hay.get(s) ?? hay.set(s, fold([s.title, s.by, s.sub ?? '', ...(s.aka ?? []), ...s.tags.flatMap(t => [t, TAGS[t]])].join(' '))).get(s);
+export function findSongs(q, tag = null) {
+  const words = fold(q).split(/\s+/).filter(Boolean);
+  return SONGS.filter(s => (!tag || s.tags.includes(tag)) && words.every(w => searchText(s).includes(w)));
+}
+
+import { SONGS } from './songs.js';
+export { SONGS };
