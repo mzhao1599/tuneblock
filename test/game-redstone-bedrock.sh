@@ -17,7 +17,7 @@ PORT=${PORT:-19145}
 IMAGE=${IMAGE:-itzg/minecraft-bedrock-server:latest}
 DATA=${DATA:-test-out/bds-data}
 W=${1:-test-out/game-redstone-bedrock}
-C=noteblock-nb1-$(openssl rand -hex 3)
+C=${CNAME:-noteblock-nb1-$(openssl rand -hex 3)}
 
 [ "${ACCEPT_EULA:-}" = 1 ] || { echo "refusing: set ACCEPT_EULA=1 only once the EULA has been accepted by its owner"; exit 2; }
 docker info >/dev/null 2>&1 || { echo "docker is not running"; exit 2; }
