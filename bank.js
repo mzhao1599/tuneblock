@@ -90,9 +90,11 @@ export function songMidi(s) {
 export const songNotes = s => parseMidi(writeMidi(songMidi(s))).notes;
 
 // Search: every word of the query must appear in the song's title, composer, subtitle (`sub`, shown), aliases (`aka`,
-// search only: other names people know it by) or tags. Accents and case are ignored ("frere" finds Frère).
-const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const hay = new Map(SONGS.map(s => [s, fold([s.title, s.by, s.sub ?? '', ...(s.aka ?? []), ...s.tags.flatMap(t => [t, TAGS[t]])].join(' '))]));
+// search only: other names people know it by), tags or the tag's search words (TAG_WORDS). Accents, case and
+// punctuation are ignored ("frere" finds Frère, "hes" finds He's, "row row" finds "Row, Row").
+const TAG_WORDS = { holiday: 'christmas xmas carol', kids: 'nursery rhyme children', spooky: 'halloween scary' };
+const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/['\u2019]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ');
+const hay = new Map(SONGS.map(s => [s, fold([s.title, s.by, s.sub ?? '', ...(s.aka ?? []), ...s.tags.flatMap(t => [t, TAGS[t], TAG_WORDS[t] ?? ''])].join(' '))]));
 export function findSongs(q, tag = null) {
   const words = fold(q).split(/\s+/).filter(Boolean);
   return SONGS.filter(s => (!tag || s.tags.includes(tag)) && words.every(w => hay.get(s).includes(w)));

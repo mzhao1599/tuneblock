@@ -589,14 +589,14 @@ export const SONGS = [
       { inst: 'xylophone', shift: 24, notes: `G4:1 E4 G4:2 | G4:1 E4 G4:2 | A4:1 G4 F4 E4 | D4 E4 F4:2 | E4:.5 F4 G4:1 C4 C4:.5 C4 | C4:1 C4:.5 D4 E4 F4 G4:1 | G4:1 D4:.5 D4 F4 E4 D4:1 | C4:4` },
       { inst: 'bass', notes: `C3:2 C3 | C3 C3 | F2 C3 | G2 G2 | C3 C3 | C3 C3 | G2 G2 | C3:4` },
     ] },
-  { id: 'god-save-the-king', title: 'God Save the King', by: 'traditional', tags: ['folk'], aka: ["My Country, 'Tis of Thee", 'America', 'God Save the Queen'],
+  { id: 'god-save-the-king', title: 'God Save the King', by: 'traditional', tags: ['folk'], aka: ["My Country, 'Tis of Thee", 'America', 'God Save the Queen', 'national anthem'],
     source: 'Traditional tune, printed 1744 (Thesaurus Musicus). The same tune as "My Country, \'Tis of Thee".',
     key: 'G', bar: 3, t: 6, parts: [
       { inst: 'harp', notes: `G4:1 G4 A4 | F#4:1.5 G4:.5 A4:1 | B4:1 B4 C5 | B4:1.5 A4:.5 G4:1 | A4:1 G4 F#4 | G4:3 | D5:1 D5 D5 | D5:1.5 C5:.5 B4:1 | C5:1 C5 C5 | C5:1.5 B4:.5 A4:1 |
         B4:1 C5:.5 B4 A4 G4 | B4:1.5 C5:.5 D5:1 | E5:.5 C5 B4:1 A4 | G4:3` },
       { inst: 'bass', notes: `G2:3 | D2 | G2 | G2 | D2 | G2 | G2 | G2 | C3 | D2 | G2 | G2 | C3:1 D2:2 | G2:3` },
     ] },
-  { id: 'star-spangled-banner', title: 'The Star-Spangled Banner', by: 'John Stafford Smith', tags: ['folk'],
+  { id: 'star-spangled-banner', title: 'The Star-Spangled Banner', by: 'John Stafford Smith', tags: ['folk'], aka: ['national anthem'],
     source: 'Tune "To Anacreon in Heaven" by John Stafford Smith (about 1773); words by Francis Scott Key (1814). The first two lines.',
     key: 'C', bar: 3, pickup: 1, t: 8, parts: [
       { inst: 'harp', notes: `G4:.75 E4:.25 | C4:1 E4 G4 | C5:2 E5:.75 D5:.25 | C5:1 E4 F#4! | G4:2 G4:.75 G4:.25 | E5:1.5 D5:.5 C5:1 | B4:2 A4:.75 B4:.25 | C5:1 C5 G4 | E4:1 C4:1` },
