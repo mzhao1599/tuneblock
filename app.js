@@ -7,7 +7,7 @@ import { exportMachineDatapack, exportMachineMcpack, machineInfo } from './expor
 import { saveFile } from './save.js';
 
 const $ = id => document.getElementById(id);
-const S = { tag: null, song: null, m: null, ctx: null, playing: [], out: null, timer: 0 };
+const S = { tag: null, song: null, m: null, ctx: null, playing: [], out: null, timer: 0, start: 0, building: false };
 let picks = 0; // newest pick wins: a slow step of an older pick never overwrites a newer one
 
 // ---------- list, search, tags ----------
@@ -30,13 +30,14 @@ function renderList() {
     li.append(b); return li;
   }));
   $('none').hidden = shown.length > 0;
+  $('none').textContent = S.tag && findSongs($('q').value).length ? `No ${TAGS[S.tag]} song matches. Try All, or clear the search.` : 'No song matches. Try a composer, or clear the search.';
 }
 $('list').addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (b) pick(b.dataset.id, true); });
 
 // ---------- picking a song ----------
 let viewer = null;
 const viewerReady = import('./viewer.js').then(v => { viewer = v.createViewer($('view')); }).catch(err => {
-  console.error(err); $('view').textContent = 'The 3D view could not load (no connection to the 3D library). Everything else works.';
+  console.error(err); $('view').removeAttribute('role'); $('view').removeAttribute('aria-label'); $('view').textContent = 'The 3D view could not load (no connection to the 3D library). Everything else works.';
 });
 function pick(id, fromList = false) {
   const s = SONGS.find(x => x.id === id) ?? SONGS[0], my = ++picks;
@@ -49,9 +50,10 @@ function pick(id, fromList = false) {
   const mats = materials(m), blocks = mats.reduce((n, [, k]) => n + k, 0);
   $('stats').textContent = `${seconds(m).toFixed(0)} s · ${m.notes.length} notes · machine ${m.sx} × ${m.sz} blocks, ${m.sy} high · ${blocks} blocks`;
   $('mats').replaceChildren(...mats.map(([name, k]) => Object.assign(document.createElement('li'), { textContent: `${k} × ${name}` })));
-  for (const b of ['play', 'java', 'bedrock']) $(b).disabled = false;
+  for (const b of ['play', 'java', 'bedrock']) $(b).disabled = b !== 'play' && S.building;
   for (const b of $('list').querySelectorAll('button[data-id]')) b.setAttribute('aria-current', b.dataset.id === s.id);
   history.replaceState(null, '', '#' + s.id);
+  if (my > 1) $('status').textContent = `${s.title} picked.`;
   viewerReady.then(() => { if (my === picks) viewer?.show(m); });
   if (fromList && matchMedia('(max-width: 899px)').matches) $('song').scrollIntoView({ behavior: 'smooth' });
   window.tuneblockSong = { id: s.id, notes: m.notes.length, size: [m.sx, m.sy, m.sz], pick: my };
@@ -88,27 +90,42 @@ function play() {
   out.gain.value = 0.7; out.connect(ac.destination);
   for (const n of playback(S.m)) voice(ac, out, n.inst, n.pitch, t0 + (n.tick - 1) * TICK);
   S.out = out;
-  $('play').textContent = '■ Stop';
+  playButton(true);
+  if ($('status').textContent === NO_SOUND) $('status').textContent = '';
   S.timer = setTimeout(stop, (seconds(S.m) + 2) * 1000);
   window.tuneblockPreview = { id: S.song.id, notes: S.m.notes.length, startedAt: t0, state: ac.state };
 }
 function stop() {
   for (const o of S.playing) try { o.stop(); } catch {}
   S.out?.disconnect(); S.out = null; S.playing = []; clearTimeout(S.timer);
-  $('play').textContent = '▶ Play';
+  S.start = 0; // a start still waiting for the audio to wake is cancelled
+  playButton(false);
 }
-$('play').addEventListener('click', async () => {
-  if (S.out) return stop();
+function playButton(on) { $('play').textContent = on ? '■ Stop' : '▶ Play'; $('play').setAttribute('aria-label', on ? 'Stop the preview' : 'Play a preview'); }
+let starts = 0;
+const NO_SOUND = 'No sound yet: tap Play again to allow sound.';
+// The tap shows Stop at once; a second tap while the audio wakes cancels (never two starts). If the audio has not
+// woken after 1 s (iOS leaves it "interrupted" after a call or another app), say so: a new tap can wake it.
+$('play').addEventListener('click', () => {
+  if (S.out || S.start) return stop();
   if (navigator.audioSession) navigator.audioSession.type = 'playback'; // iOS: play even with the ring switch on silent
   S.ctx ??= new AudioContext();
-  await S.ctx.resume();
-  play();
+  const my = S.start = ++starts, blocked = () => { if (S.start !== my) return; stop(); $('status').textContent = NO_SOUND; };
+  playButton(true);
+  const slow = setTimeout(blocked, 1000);
+  S.ctx.resume().then(() => { clearTimeout(slow); if (S.start !== my) return; S.start = 0; if (S.ctx.state === 'running') play(); else blocked(); },
+    () => { clearTimeout(slow); blocked(); });
 });
 
 // ---------- downloads ----------
+// One download at a time: both buttons are off while a pack is built, so the sheet always names the file just saved.
 async function get(ed) {
+  if (S.building) return;
   const m = S.m, info = machineInfo(m)[ed]; // the machine on screen at the tap, even if another song is picked meanwhile
-  const data = ed === 'java' ? await exportMachineDatapack(m) : await exportMachineMcpack(m);
+  S.building = true; $('java').disabled = $('bedrock').disabled = true;
+  let data;
+  try { data = ed === 'java' ? await exportMachineDatapack(m) : await exportMachineMcpack(m); }
+  finally { S.building = false; $('java').disabled = $('bedrock').disabled = false; }
   saveFile(data, info.file, ed === 'java' ? 'application/zip' : 'application/octet-stream');
   $('sheetTitle').textContent = `${m.title} for ${ed === 'java' ? 'Java' : 'Bedrock'}`;
   $('sheetFile').textContent = `Downloaded ${info.file}. Then:`;
@@ -124,4 +141,8 @@ $('copy').addEventListener('click', async () => {
 });
 
 renderList();
-pick(location.hash.slice(1) || SONGS[0].id); // ids are plain a-z0-9-: no decoding needed, an odd hash just falls back
+// The address names the song: read on load and whenever it changes (back button, an edited or pasted link). Ids are
+// plain a-z0-9-, matched in any case; an unknown one falls back to the first song.
+const fromHash = () => location.hash.slice(1).toLowerCase() || SONGS[0].id;
+addEventListener('hashchange', () => { if (fromHash() !== S.song?.id) pick(fromHash()); });
+pick(fromHash());
