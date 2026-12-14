@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tuneblock: public-domain songs as Minecraft note-block machines</title>
+<meta name="description" content="Pick a public-domain song, hear it, and place it in Minecraft Java or Bedrock as a working note-block machine with one command.">
+<!-- Social card. Crawlers don't run JS, so the address is written out here. og.png is a real render of the page's
+     3D machine plus the title (1200 x 630); tools/release.mjs also copies it to the dist root. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Tuneblock">
+<meta property="og:title" content="Tuneblock: public-domain songs as Minecraft note-block machines">
+<meta property="og:description" content="Pick a song, hear it, and place it in Minecraft Java or Bedrock as a working note-block machine with one command. No mods.">
+<meta property="og:url" content="https://mzhao1599.github.io/tuneblock/">
+<meta property="og:image" content="https://mzhao1599.github.io/tuneblock/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Tuneblock title beside a 3D view of a note-block machine">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Tuneblock: public-domain songs as Minecraft note-block machines">
+<meta name="twitter:description" content="Pick a song, place it in Minecraft Java or Bedrock as a note-block machine. One command, no mods.">
+<meta name="twitter:image" content="https://mzhao1599.github.io/tuneblock/og.png">
+<style>
+:root { --ink: #17212b; --soft: #5a6773; --line: #d5dde4; --bg: #f5f7f9; --card: #fff; --acc: #2f7d4f; --acc2: #24603d; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+header { padding: 14px 16px 6px; }
+h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.01em; }
+h1 span { color: var(--acc); }
+.sub { margin: 2px 0 0; color: var(--soft); font-size: .95rem; }
+main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 8px 12px 24px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+#pick { padding: 12px; order: 2; }
+#song { padding: 12px; order: 1; }
+input[type=search] { width: 100%; font-size: 1rem; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+#tags { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 4px; scrollbar-width: none; }
+#tags button { flex: none; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 12px; font-size: .9rem; color: var(--ink); }
+#tags button[aria-pressed=true] { background: var(--ink); color: #fff; border-color: var(--ink); }
+#list { list-style: none; margin: 6px 0 0; padding: 0; }
+#list li button { width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 11px 4px; font: inherit; color: inherit; display: flex; justify-content: space-between; gap: 8px; }
+#list li button[aria-current=true] { background: #eaf4ee; }
+#list small { display: block; color: var(--soft); font-size: .82rem; }
+#list .by { color: var(--soft); font-size: .88rem; text-align: right; }
+#none { color: var(--soft); padding: 12px 4px; }
+#song h2 { margin: 0; font-size: 1.3rem; }
+.row button.big { flex: 1 1 0; padding: 11px 10px; }
+#play { flex: 0 0 96px; }
+#by { margin: 0; color: var(--soft); }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+button.big { font: inherit; font-weight: 600; border-radius: 10px; padding: 11px 16px; border: 1px solid var(--line); background: #fff; color: var(--ink); }
+button.go { background: var(--acc); color: #fff; border-color: var(--acc); flex: 1 1 140px; }
+button.go:active { background: var(--acc2); }
+#view { height: 200px; margin-top: 10px; border-radius: 10px; overflow: hidden; background: #dfe9f2; touch-action: none; }
+#view canvas { display: block; width: 100%; height: 100%; }
+#stats { margin: 8px 0 0; overflow-wrap: anywhere; color: var(--soft); font-size: .92rem; }
+details { margin-top: 8px; }
+summary { cursor: pointer; color: var(--soft); font-size: .92rem; }
+#mats { margin: 6px 0 0; padding-left: 20px; font-size: .92rem; columns: 2; }
+#source { margin: 10px 0 0; font-size: .85rem; color: var(--soft); }
+dialog { border: 0; border-radius: 14px; padding: 18px; max-width: 520px; width: calc(100% - 24px); }
+dialog::backdrop { background: rgba(10, 20, 30, .45); }
+dialog h3 { margin: 0 0 6px; }
+dialog ol { padding-left: 20px; margin: 8px 0; }
+dialog li { margin: 6px 0; }
+.cmd { display: flex; gap: 6px; margin: 8px 0; }
+.cmd code { flex: 1; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; font-size: .95rem; overflow-x: auto; white-space: nowrap; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+footer { color: var(--soft); font-size: .8rem; padding: 0 16px 24px; }
+@media (max-height: 700px) and (max-width: 899px) { #view { height: 160px; } }
+@media (min-width: 900px) {
+  main { grid-template-columns: 340px minmax(0, 1fr); align-items: start; max-width: 1200px; margin: 0 auto; }
+  header { max-width: 1200px; margin: 0 auto; }
+  #tags { flex-wrap: wrap; }
+  #pick { order: 1; position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; }
+  #song { order: 2; }
+  #view { height: 440px; }
+  footer { max-width: 1200px; margin: 0 auto; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1><span>Tune</span>block</h1>
+  <p class="sub">Public-domain songs as Minecraft note-block machines. Hear one, place it with one command.</p>
+</header>
+<main>
+  <section id="song" class="card">
+    <h2 id="title">Loading…</h2>
+    <p id="by"></p>
+    <div class="row">
+      <button id="play" class="big" disabled aria-label="Play a preview">▶ Play</button>
+      <button id="java" class="big go" disabled aria-label="Download for Java Edition">⬇ Java</button>
+      <button id="bedrock" class="big go" disabled aria-label="Download for Bedrock Edition">⬇ Bedrock</button>
+    </div>
+    <div id="view" role="img" aria-label="3D view of the machine (drag to turn)"></div>
+    <p id="stats"></p>
+    <details><summary>Blocks you'd need to build it by hand</summary><ul id="mats"></ul></details>
+    <p id="source"></p>
+    <p id="status" role="status"></p>
+    <p id="said" class="sr" role="status"></p>
+  </section>
+  <section id="pick" class="card">
+    <input id="q" type="search" placeholder="Search public-domain songs" aria-label="Search songs" autocomplete="off">
+    <div id="tags" role="group" aria-label="Browse by kind"></div>
+    <ul id="list"></ul>
+    <p id="none" hidden>No song matches. Try a composer, or clear the search.</p>
+  </section>
+</main>
+<dialog id="sheet">
+  <h3 id="sheetTitle"></h3>
+  <p id="sheetFile"></p>
+  <div class="cmd"><code id="cmd"></code><button id="copy" class="big">Copy</button></div>
+  <ol id="steps"></ol>
+  <form method="dialog"><button class="big">Done</button></form>
+</dialog>
+<footer>Songs are public domain (each lists its source); arrangements written for this site. Sounds in the preview are synthesized. Block colours are averages, no game files are shipped. Not affiliated with Mojang or Microsoft.</footer>
+<script>
+// Versioned module URLs: bump VERSION on every deploy. Every module in MODULES loads as name.js?v=VERSION through
+// the import map, so a page never mixes files from two deploys. tools/release.mjs sets RELEASE = true in
+// dist/index.html: a release keeps every file under r/<VERSION>/, so relative imports stay inside one deploy by path.
+const VERSION = '2026-12-14.1';
+const RELEASE = true;
+const MODULES = ['app', 'viewer', 'bank', 'songs', 'song', 'redstone', 'blocks', 'export-redstone', 'export-common', 'nbt', 'zip', 'save'];
+function oops(err) {
+  console.error('tuneblock:', err);
+  const s = document.getElementById('status'), text = String(err && (err.message || err));
+  if (!s || /ResizeObserver/.test(text)) return;
+  s.textContent = /does not provide an export|import not found|binding name|dynamically imported module|Importing a module script failed|could not load/i.test(text)
+    ? 'The page was just updated, or a file failed to load. Reload the page.' : 'Something went wrong (details in the browser console). Reload the page if it stops working.';
+}
+addEventListener('error', e => oops(e.error || e.message));
+addEventListener('unhandledrejection', e => oops(e.reason));
+const map = { imports: { three: 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js', 'three/addons/': 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/' } };
+if (!RELEASE) for (const m of MODULES) map.imports[`./${m}.js`] = `./${m}.js?v=${VERSION}`;
+document.head.append(Object.assign(document.createElement('script'), { type: 'importmap', textContent: JSON.stringify(map) }));
+document.body.append(Object.assign(document.createElement('script'), { type: 'module', src: RELEASE ? `./r/${VERSION}/app.js` : `./app.js?v=${VERSION}`, onerror: () => oops(new Error('app.js could not load')) }));
+</script>
+</body>
+</html>
