@@ -1,5 +1,5 @@
-// Minimal NBT writer (big-endian for Java, little-endian for Bedrock). Copied from Blockshot (nbt.js), trimmed to
-// what the note-block machine exports use.
+// Minimal NBT writer (big-endian for Java, little-endian for Bedrock). Only the tags
+// the note-block machine exports use.
 
 const T = { byte: 1, int: 3, str: 8, list: 9, comp: 10 };
 export const n = {

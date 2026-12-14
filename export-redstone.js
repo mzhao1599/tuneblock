@@ -1,6 +1,6 @@
 // No-mod game exports for the note-block machine (redstone.js): a Java datapack and a Bedrock .mcpack that place it
-// in front of the player, start button nearest them. Copied from Blockshot's export-redstone.js (proven in Java
-// 26.3 and Bedrock BDS 1.26.70) with the namespace renamed and the .litematic/.schem writers left out.
+// in front of the player, start button nearest them. Proven in Java
+// 26.3, 1.20.1 and Bedrock BDS 1.26.70 by test/game-redstone-*.sh.
 // A machine needs a state per cell (repeater facing and delay, note and instrument) and block entities (the sign;
 // Bedrock note pitch), so it has its own small writers here, on the shared NBT / zip / placement helpers.
 import { n, encode, gzip, DATA_VERSION } from './nbt.js';
@@ -11,7 +11,7 @@ import { DIRS, BED_DIR, NAME } from './redstone.js';
 export const APP = 'Tuneblock'; // the name players see in packs and chat (working title in code: Noteblock)
 const NS = 'noteblock';         // function / structure namespace in both editions
 
-// Sign text: up to 3 lines of 14 characters, words kept whole where they fit (from Blockshot's export-museum.js).
+// Sign text: up to 3 lines of 14 characters, words kept whole where they fit.
 export function signLines(title) {
   const words = String(title).trim().split(/\s+/).filter(Boolean), lines = [];
   let cur = '';

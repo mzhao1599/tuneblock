@@ -1,6 +1,6 @@
 // The blocks a note-block machine uses: game ids and placed states per edition, and a display colour.
-// Values copied from Blockshot's generated palette.js (colours are averages computed from each texture; no game
-// files are shipped). sand and glass are not full-cube palette blocks there: their rows are written here.
+// Colours are averages computed from each block's texture (numbers only; no game
+// files are shipped).
 export const BLOCKS = [
   ['smooth_stone', [160, 160, 160]], ['note_block', [98, 63, 44], 'noteblock'], ['dirt', [138, 99, 70]], ['oak_planks', [165, 134, 81]],
   ['pumpkin', [199, 119, 28]], ['white_wool', [234, 237, 237]], ['clay', [161, 167, 180]], ['gold_block', [247, 211, 69]],

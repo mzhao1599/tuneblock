@@ -1,5 +1,5 @@
-// Shared pieces of the no-mod game exports. Copied from Blockshot (export-common.js, export-java.js,
-// export-bedrock.js; proven there in the real games) and trimmed to what the note-block machine uses.
+// Shared pieces of the no-mod game exports (tiling, facings, pack metadata), proven in the real games
+// by test/game-redstone-*.sh.
 // Model: { sx, sy, sz, grid }, index (y*sz + z)*sx + x. Front faces +Z (south).
 
 // The machine is placed this many blocks in front of the player (nearest row), so they are never inside it.

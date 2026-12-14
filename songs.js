@@ -94,11 +94,11 @@ const FUN_BASS = `Bb1:1 F2 Bb1 F2 | Bb1 F2 Bb1 F2`;
 const tri = (a, b, c, n = 4) => Array(n).fill(`${a}:4 ${b} ${c}`).join(' ');
 
 // ---------- Blue Danube (3/4) ----------
-const DANUBE_MEL = `D4:1 | D4:1 F#4 A4 | r:3 | r:3 | r:2 D4:1 | D4:1 F#4 A4 | r:3 | r:3 | r:2 C#4:1 |
-  C#4:1 E4 B4 | r:3 | r:3 | r:2 C#4:1 | C#4:1 E4 B4 | r:3 | r:3 | r:3 | D4:2`;
+const DANUBE_MEL = `D4:1 | D4:1 F#4 A4 | A4:3 | r:3 | r:2 D4:1 | D4:1 F#4 A4 | A4:3 | r:3 | r:2 C#4:1 |
+  C#4:1 E4 B4 | B4:3 | r:3 | r:2 C#4:1 | C#4:1 E4 B4 | B4:3 | r:3 | r:3 | D4:2`;
 const DANUBE_VLN = `r:1 | r:3 | r:3 | r:1 A5 A5 | r:1 F#5 F#5 | r:3 | r:3 | r:1 A5 A5 | r:1 G5 G5 |
   r:3 | r:3 | r:1 B5 B5 | r:1 G5 G5 | r:3 | r:3 | r:1 B5 B5 | r:1 F#5 F#5 | r:2`;
-const DANUBE_BASS = `r:1 | D2:3 | D2 | D2 | D2 | D2 | D2 | D2 | A1 | A1 | A1 | A1 | A1 | A1 | A1 | A1 | D2 | D2:2`;
+const DANUBE_BASS = `r:1 | D2:3 | D2 | D2 | D2 | D2 | D2 | D2 | D2 | A1 | A1 | A1 | A1 | A1 | A1 | A1 | A1 | D2:2`;
 
 // ---------- Dies irae ----------
 const DIES = `F4:1 E4 F4 D4 | E4 C4 D4 D4`;
@@ -193,7 +193,7 @@ export const SONGS = [
   { id: 'amazing-grace', title: 'Amazing Grace', by: 'traditional (New Britain)', tags: ['folk'],
     source: 'Tune "New Britain" (printed 1829); words by John Newton (1779).',
     key: 'G', bar: 3, pickup: 1, t: 8, parts: [
-      { inst: 'harp', notes: `D4:1 | G4:2 B4:.5 G4 | B4:2 A4:1 | G4:2 E4:1 | D4:2 D4:1 | G4:2 B4:.5 G4 | B4:2 A4:.5 B4 | D5:3 | D5:2 B4:1 |
+      { inst: 'harp', notes: `D4:1 | G4:2 B4:.5 G4 | B4:2 A4:1 | G4:2 E4:1 | D4:2 D4:1 | G4:2 B4:.5 G4 | B4:2 A4:1 | D5:3 | D5:2 B4:1 |
         D5:2 B4:.5 G4 | B4:2 A4:1 | G4:2 E4:1 | D4:2 D4:1 | G4:2 B4:.5 G4 | B4:2 A4:1 | G4:3 | r:2` },
       { inst: 'bass', notes: `r:1 | G2:3 | G2 | C3 | G2 | G2 | G2 | D3 | G2 | G2 | G2 | C3 | G2 | E2 | D3 | G2 | r:2` },
     ] },

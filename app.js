@@ -125,4 +125,4 @@ $('copy').addEventListener('click', async () => {
 });
 
 renderList();
-pick(decodeURIComponent(location.hash.slice(1)) || SONGS[0].id);
+pick(location.hash.slice(1) || SONGS[0].id); // ids are plain a-z0-9-: no decoding needed, an odd hash just falls back

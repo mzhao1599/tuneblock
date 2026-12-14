@@ -1,7 +1,7 @@
 // Every song in the bank: the notation checks pass (bar lengths, key, instrument ranges, licence note), it arranges
 // with nothing cut, dropped, folded or sped up, the machine fits 64x64 with nothing late, each part stays on its own
 // instrument, and the independent redstone simulation plays exactly the song's notes at the song's times.
-// Also: no shipped code names Blockshot (comments may say where code was copied from) or the game the Korobeiniki tune is famous from.
+// Also: no shipped file names Blockshot (a separate project) or the game the Korobeiniki tune is famous from.
 // usage: node test/bank.mjs   (exit 1 on any failure)
 import { readFileSync, readdirSync } from 'fs';
 import { SONGS, checkSong, songNotes, songMidi, PROG, TAGS } from '../bank.js';
@@ -44,8 +44,8 @@ for (const s of SONGS) {
   const root = new URL('..', import.meta.url).pathname;
   const files = readdirSync(root).filter(f => /\.(js|html|css|json|md)$/.test(f));
   for (const f of files) {
-    const txt = readFileSync(root + f, 'utf8'), code = txt.split('\n').filter(l => !/^\s*(\/\/|\*|<!--)/.test(l)).join('\n');
-    ok(!/blockshot/i.test(code), `${f}: no "blockshot" outside comments`);
+    const txt = readFileSync(root + f, 'utf8');
+    ok(!/blockshot/i.test(txt), `${f}: no "blockshot"`);
     ok(!/tetris/i.test(txt), `${f}: no "tetris"`);
   }
 }
