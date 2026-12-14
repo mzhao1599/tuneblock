@@ -20,8 +20,15 @@ const stats = SONGS.map(s => { const a = arrange(songNotes(s)), m = layoutMachin
   return { s, sec: a.seconds, chords: a.events.filter(e => e.notes.length === 3).length, area: m.sx * m.sz, notes: m.notes.length }; });
 const picked = [stats[0]];
 for (const k of ['sec', 'chords', 'area', 'notes']) picked.push(stats.filter(x => !picked.includes(x)).sort((a, b) => b[k] - a[k])[0]);
+// NB_EXTRA=id,id,...: more bank songs to play, by id (e.g. newly added ones picked at random); Java only, since Bedrock
+// allows just 10 ticking areas.
+for (const id of (process.env.NB_EXTRA ?? '').split(',').filter(Boolean)) {
+  const x = stats.find(y => y.s.id === id);
+  if (!x) throw new Error('NB_EXTRA: no song ' + id);
+  if (!picked.includes(x)) picked.push(x);
+}
 const cases = { edge: [edgeSong(), { width: 50 }], ...Object.fromEntries(picked.map(x => [x.s.id, [songMidi(x.s), { title: x.s.title }]])) };
-console.error('bank songs picked: ' + picked.map((x, k) => `${x.s.id} (${['first', 'longest', 'most chords', 'biggest', 'most notes'][k]}: ${x.sec.toFixed(1)} s, ${x.chords} chords, ${x.area} cells, ${x.notes} notes)`).join(', '));
+console.error('bank songs picked: ' + picked.map((x, k) => `${x.s.id} (${['first', 'longest', 'most chords', 'biggest', 'most notes'][k] ?? 'extra'}: ${x.sec.toFixed(1)} s, ${x.chords} chords, ${x.area} cells, ${x.notes} notes)`).join(', '));
 // edge (every instrument, every delay, a wide machine) is placed all 5 ways; the bank songs by the console command.
 // Bedrock allows 10 ticking areas, one per placement. Played: edge console + east, and every bank song.
 writeFileSync(`${out}/cases.json`, JSON.stringify({ cases: Object.keys(cases), spots: Object.fromEntries(Object.keys(cases).map(c => [c, c === 'edge' ? ['console', 'n', 's', 'e', 'w'] : ['console']])),
