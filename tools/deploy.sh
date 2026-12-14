@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Publish to GitHub Pages: https://mzhao1599.github.io/tuneblock/ (repo mzhao1599/tuneblock, served from branch gh-pages).
+# Publish to GitHub Pages: https://maxzhao.us/tuneblock/ (repo mzhao1599/tuneblock, served from branch gh-pages).
 #   bash tools/deploy.sh          DRY_RUN=1 bash tools/deploy.sh  (build only, no commit, no push)
 # Builds the release on top of what gh-pages already holds (older r/<VERSION>/ folders stay, so open pages keep
 # loading their own files), records it in tools/releases.json, commits both branches, pushes. Refuses a dirty tree.
