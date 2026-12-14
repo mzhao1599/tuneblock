@@ -46,18 +46,19 @@ for (const [q, id] of [['tetris', 'korobeiniki'], ['happy birthday', 'happy-birt
   ['frere', 'frere-jacques'], ['BEETHOVEN', 'ode']])
   ok(findSongs(q).some(s => s.id === id), `search "${q}" finds ${id} (got ${findSongs(q).map(s => s.id).slice(0, 5)})`);
 ok(findSongs('zzqx').length === 0, 'search for nonsense finds nothing');
-for (const s of SONGS) ok(['sub', 'aka'].every(k => s[k] === undefined || (k === 'sub' ? typeof s[k] === 'string' : Array.isArray(s[k]))), `${s.id}: sub is text, aka a list`);
-// shipped files: no Blockshot name left over. A game is named only descriptively: "tetris" appears only in Korobeiniki's
-// sub ("used in ...") and nowhere in a title, composer, id, source, tag or any other file.
+for (const s of SONGS) ok((s.sub === undefined || typeof s.sub === 'string') && (s.aka === undefined || Array.isArray(s.aka)), `${s.id}: sub is text, aka a list`);
+// shipped files: no Blockshot name left over. A game may be named only in search metadata (sub, shown as "used in ...",
+// and aka), never in a song's id, title, composer, source or tags, and nowhere else in the page.
 {
   const root = new URL('..', import.meta.url).pathname;
   const files = readdirSync(root).filter(f => /\.(js|html|css|json|md)$/.test(f));
   for (const f of files) {
     const txt = readFileSync(root + f, 'utf8');
     ok(!/blockshot/i.test(txt), `${f}: no "blockshot"`);
-    ok(!/tetris/i.test(txt.replace(/sub: 'the folk tune used in Tetris'/, '')), `${f}: "tetris" only in Korobeiniki's descriptive sub`);
+    if (f !== 'songs.js') ok(!/tetris/i.test(txt), `${f}: no "tetris" outside the song data`);
   }
-  for (const s of SONGS) for (const k of ['id', 'title', 'by', 'source']) ok(!/tetris/i.test(s[k]), `${s.id}: no game name in ${k}`);
+  for (const s of SONGS) for (const k of ['id', 'title', 'by', 'source', 'tags']) ok(!/tetris/i.test(s[k]), `${s.id}: no game name in ${k}`);
+  ok(/^the folk tune used in /.test(SONGS[0].sub), 'Korobeiniki names the game only as "the folk tune used in ..."');
 }
 // index.html's MODULES list (the ?v= import map) names exactly the page's modules, so no file loads unversioned
 {

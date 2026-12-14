@@ -8,6 +8,8 @@
 //   |            bar line: every bar must add up to the meter (the first may be the declared pickup)
 //   @3           from here on, one unit lasts 3 redstone ticks (0.1 s each): tempo changes
 import { writeMidi, parseMidi, INSTRUMENTS, TICK, MAX_SECONDS, inRange } from './song.js';
+import { SONGS } from './songs.js';
+export { SONGS };
 
 export const TAGS = { classical: 'Classical', holiday: 'Holiday', folk: 'Folk', game: 'Heard in games', spooky: 'Spooky', birthday: 'Birthday', kids: 'Kids' };
 export const PROG = { harp: 0, bass: 32, guitar: 24, flute: 73, bell: 9, chime: 14, xylophone: 13, iron_xylophone: 11, bit: 80, banjo: 105, pling: 88, cow_bell: 113, didgeridoo: 56 };
@@ -89,13 +91,9 @@ export const songNotes = s => parseMidi(writeMidi(songMidi(s))).notes;
 
 // Search: every word of the query must appear in the song's title, composer, subtitle (`sub`, shown), aliases (`aka`,
 // search only: other names people know it by) or tags. Accents and case are ignored ("frere" finds Frère).
-export const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const hay = new Map();
-export const searchText = s => hay.get(s) ?? hay.set(s, fold([s.title, s.by, s.sub ?? '', ...(s.aka ?? []), ...s.tags.flatMap(t => [t, TAGS[t]])].join(' '))).get(s);
+const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const hay = new Map(SONGS.map(s => [s, fold([s.title, s.by, s.sub ?? '', ...(s.aka ?? []), ...s.tags.flatMap(t => [t, TAGS[t]])].join(' '))]));
 export function findSongs(q, tag = null) {
   const words = fold(q).split(/\s+/).filter(Boolean);
-  return SONGS.filter(s => (!tag || s.tags.includes(tag)) && words.every(w => searchText(s).includes(w)));
+  return SONGS.filter(s => (!tag || s.tags.includes(tag)) && words.every(w => hay.get(s).includes(w)));
 }
-
-import { SONGS } from './songs.js';
-export { SONGS };
