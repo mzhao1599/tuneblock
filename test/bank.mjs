@@ -4,7 +4,7 @@
 // Also: no shipped file names Blockshot (a separate project) or the game the Korobeiniki tune is famous from.
 // usage: node test/bank.mjs   (exit 1 on any failure)
 import { readFileSync, readdirSync } from 'fs';
-import { SONGS, checkSong, songNotes, songMidi, PROG, TAGS } from '../bank.js';
+import { SONGS, checkSong, songNotes, songMidi, PROG, TAGS, findSongs } from '../bank.js';
 import { arrange, programInstrument } from '../song.js';
 import { layoutMachine, materials } from '../redstone.js';
 import { checkPlays } from './redstone-sim.mjs';
@@ -13,7 +13,8 @@ let fails = 0;
 const ok = (c, msg) => { if (!c) { fails++; console.log('FAIL', msg); } };
 
 for (const [k, v] of Object.entries(PROG)) ok(programInstrument(v) === k, `PROG ${k} -> program ${v} arranges onto ${programInstrument(v)}`);
-ok(SONGS.length >= 40, `at least 40 songs (${SONGS.length})`);
+ok(SONGS.length >= 80, `at least 80 songs (${SONGS.length})`);
+ok(SONGS[0].id === 'korobeiniki', 'Korobeiniki is first (the first screen)');
 ok(new Set(SONGS.map(s => s.id)).size === SONGS.length, 'song ids are unique');
 for (const t of Object.keys(TAGS)) ok(SONGS.some(s => s.tags.includes(t)), `tag ${t} has songs`);
 for (const s of SONGS) {
@@ -39,15 +40,24 @@ for (const s of SONGS) {
   bad('A2:4 | A3:4', 'a note below the instrument');
   ok(checkSong({ ...base, source: 'Written by someone in 2019.' }).length > 0, 'checker catches a source that is not public domain');
 }
-// shipped files: no Blockshot name left over, never the game's name for Korobeiniki
+// search finds songs by what people know them as: [query, song id that must be among the results]
+for (const [q, id] of [['tetris', 'korobeiniki'], ['happy birthday', 'happy-birthday'], ['birthday', 'happy-birthday'], ['spring', 'vivaldi-spring'],
+  ['four seasons', 'vivaldi-spring'], ['clair de lune', 'au-clair-de-la-lune'], ['clair', 'au-clair-de-la-lune'], ['carol of the bells', 'shchedryk'], ['big ben', 'westminster-chimes'], ['swan lake', 'swan-lake'], ['moonlight', 'moonlight'],
+  ['frere', 'frere-jacques'], ['BEETHOVEN', 'ode']])
+  ok(findSongs(q).some(s => s.id === id), `search "${q}" finds ${id} (got ${findSongs(q).map(s => s.id).slice(0, 5)})`);
+ok(findSongs('zzqx').length === 0, 'search for nonsense finds nothing');
+for (const s of SONGS) ok(['sub', 'aka'].every(k => s[k] === undefined || (k === 'sub' ? typeof s[k] === 'string' : Array.isArray(s[k]))), `${s.id}: sub is text, aka a list`);
+// shipped files: no Blockshot name left over. A game is named only descriptively: "tetris" appears only in Korobeiniki's
+// sub ("used in ...") and nowhere in a title, composer, id, source, tag or any other file.
 {
   const root = new URL('..', import.meta.url).pathname;
   const files = readdirSync(root).filter(f => /\.(js|html|css|json|md)$/.test(f));
   for (const f of files) {
     const txt = readFileSync(root + f, 'utf8');
     ok(!/blockshot/i.test(txt), `${f}: no "blockshot"`);
-    ok(!/tetris/i.test(txt), `${f}: no "tetris"`);
+    ok(!/tetris/i.test(txt.replace(/sub: 'the folk tune used in Tetris'/, '')), `${f}: "tetris" only in Korobeiniki's descriptive sub`);
   }
+  for (const s of SONGS) for (const k of ['id', 'title', 'by', 'source']) ok(!/tetris/i.test(s[k]), `${s.id}: no game name in ${k}`);
 }
 // index.html's MODULES list (the ?v= import map) names exactly the page's modules, so no file loads unversioned
 {
