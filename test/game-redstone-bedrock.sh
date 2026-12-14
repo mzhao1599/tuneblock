@@ -21,6 +21,7 @@ C=${CNAME:-noteblock-nb1-$(openssl rand -hex 3)}
 
 [ "${ACCEPT_EULA:-}" = 1 ] || { echo "refusing: set ACCEPT_EULA=1 only once the EULA has been accepted by its owner"; exit 2; }
 docker info >/dev/null 2>&1 || { echo "docker is not running"; exit 2; }
+[ -n "${CMDS:-}" ] || "${PY:-python3}" -c "import leveldb, nbtlib" 2>/dev/null || { echo "PY=${PY:-python3} lacks amulet-leveldb + nbtlib (the pitch check needs them)"; exit 2; }
 
 rm -rf "$W"; mkdir -p "$W" "$DATA"
 WD="$DATA/worlds/bsr"; rm -rf "$WD"; mkdir -p "$WD/behavior_packs"
