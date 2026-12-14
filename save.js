@@ -1,10 +1,13 @@
-// w17: the one way the page saves a file. The blob URL stays alive until the next save, never on a timer: iOS
-// Safari asks "Download?" and reads the URL only when that is tapped, which can be long after the click.
-let last = null;
+// w17: the one way the page saves a file. The newest blob URL is never revoked on a timer: iOS Safari asks
+// "Download?" and reads the URL only when that is tapped, which can be long after the click. Older ones are revoked
+// at a later save, once they are at least a minute old, so two quick downloads both stay readable.
+const KEEP_MS = 60000;
+let kept = []; // [{ url, at }]
 export function saveFile(data, name, type = 'application/octet-stream') {
-  if (last) URL.revokeObjectURL(last);
-  const a = document.createElement('a');
-  a.href = last = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type }));
-  a.download = name;
+  const now = Date.now();
+  kept = kept.filter(k => now - k.at < KEEP_MS || URL.revokeObjectURL(k.url));
+  const a = document.createElement('a'), url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type }));
+  kept.push({ url, at: now });
+  a.href = url; a.download = name;
   document.body.append(a); a.click(); a.remove();
 }
