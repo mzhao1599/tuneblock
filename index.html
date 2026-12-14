@@ -68,15 +68,15 @@ footer { color: var(--soft); font-size: .8rem; padding: 0 16px 24px; }
   <p class="sub">Public-domain songs as Minecraft note-block machines. Hear one, place it with one command.</p>
 </header>
 <main>
-  <section id="song" class="card" aria-live="polite">
+  <section id="song" class="card">
     <h2 id="title">Loading…</h2>
     <p id="by"></p>
     <div class="row">
-      <button id="play" class="big" disabled>▶ Play</button>
+      <button id="play" class="big" disabled aria-label="Play a preview">▶ Play</button>
       <button id="java" class="big go" disabled aria-label="Download for Java Edition">⬇ Java</button>
       <button id="bedrock" class="big go" disabled aria-label="Download for Bedrock Edition">⬇ Bedrock</button>
     </div>
-    <div id="view" aria-label="3D view of the machine (drag to turn)"></div>
+    <div id="view" role="img" aria-label="3D view of the machine (drag to turn)"></div>
     <p id="stats"></p>
     <details><summary>Blocks you'd need to build it by hand</summary><ul id="mats"></ul></details>
     <p id="source"></p>
@@ -84,7 +84,7 @@ footer { color: var(--soft); font-size: .8rem; padding: 0 16px 24px; }
   </section>
   <section id="pick" class="card">
     <input id="q" type="search" placeholder="Search public-domain songs" aria-label="Search songs" autocomplete="off">
-    <div id="tags" role="toolbar" aria-label="Browse by kind"></div>
+    <div id="tags" role="group" aria-label="Browse by kind"></div>
     <ul id="list"></ul>
     <p id="none" hidden>No song matches. Try a composer, or clear the search.</p>
   </section>
@@ -101,7 +101,7 @@ footer { color: var(--soft); font-size: .8rem; padding: 0 16px 24px; }
 // Versioned module URLs: bump VERSION on every deploy. Every module in MODULES loads as name.js?v=VERSION through
 // the import map, so a page never mixes files from two deploys. tools/release.mjs sets RELEASE = true in
 // dist/index.html: a release keeps every file under r/<VERSION>/, so relative imports stay inside one deploy by path.
-const VERSION = '2026-12-13.1';
+const VERSION = '2026-12-13.2';
 const RELEASE = false;
 const MODULES = ['app', 'viewer', 'bank', 'songs', 'song', 'redstone', 'blocks', 'export-redstone', 'export-common', 'nbt', 'zip', 'save'];
 function oops(err) {
